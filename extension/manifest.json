@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Build a Fit",
+  "version": "0.2.0",
+  "description": "Open your Build a Fit studio alongside the page you're browsing.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "content_scripts": [{
+    "matches": ["http://127.0.0.1/*"],
+    "js": ["studio-handoff.js"]
+  }],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open Build a Fit"
+  },
+  "side_panel": {
+    "default_path": "side-panel.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; frame-src http://127.0.0.1:3000;"
+  }
+}

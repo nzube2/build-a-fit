@@ -1,0 +1,166 @@
+@font-face {
+  font-family: "Fraunces";
+  src: url("../assets/fonts/Fraunces-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+.is-studio-intro { display: block; }
+.is-studio-intro .sidebar { padding: 18px clamp(16px, 5vw, 58px); }
+.is-studio-intro .sidebar .brand { margin: 0; }
+.is-studio-intro nav { display: none; }
+.is-studio-intro main { max-width: 1100px; }
+.studio { padding: clamp(16px, 4vw, 44px); padding-block-start: clamp(16px, 2.5vw, 28px); border: 1px solid #9b5975; border-radius: 18px 4px; background: var(--cream); }
+.studio h1 { font-style: italic; font-size: clamp(2.45rem, 6vw, 5.15rem); overflow-wrap: anywhere; }
+.is-studio-intro .studio :is(h1, h2) {
+  font-family: "Fraunces", var(--serif);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.045em;
+}
+.studio h1 + p { margin-top: 14px; }
+.studio h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.studio-tagline { font-weight: 750; color: var(--wine); margin-bottom: 8px; }
+.studio-progress { margin-bottom: 20px; color: var(--wine); font-weight: 700; }
+.studio-progress progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-color: var(--pink); }
+.studio-split { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); align-items: center; gap: clamp(14px, 3vw, 30px); }
+.studio h1 + .studio-split { margin-top: 18px; }
+.character-stage, [data-saved-avatar] {
+  background-color: #ebd4df;
+  background-image: radial-gradient(circle, #92205833 1px, transparent 1.5px);
+  background-size: 8px 8px;
+}
+.character-stage { position: relative; border: 1px solid #9b5975; border-radius: 50% 50% 10px 10px / 16% 16% 10px 10px; overflow: clip; }
+.character-svg { display: block; width: 100%; height: clamp(285px, 43vw, 500px); }
+.frame-button { position: absolute; right: 8px; bottom: 8px; min-height: 40px; padding: 6px 10px; border-radius: 999px; border: 1px solid #9b5975; background: #fff8f0; color: var(--wine); font: inherit; cursor: var(--studio-pointer, pointer); }
+.studio-actions, .studio-closet { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-actions { margin-top: 18px; }
+.studio-intro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding: 0; gap: 12px; margin: 18px 0 0; }
+.studio-intro li { min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fffaf4; }
+.studio-guide-art { display: grid; place-items: center; height: clamp(90px, 13vw, 132px); border-bottom: 1px solid var(--line); }
+.studio-guide-art svg { width: 100px; max-width: 75%; height: 88%; }
+.studio-guide-art--lilac { background: #efdee9; }
+.studio-guide-art--sage { background: #e8e8d8; }
+.studio-guide-art--pink { background: #f2dce0; }
+.studio-guide-art--blue { background: #e3e8ee; }
+.studio-guide-copy { padding: 12px; }
+.is-studio-intro .studio-guide-copy h2 { font-size: 1.125rem; line-height: 1.2; letter-spacing: -.025em; }
+.studio-guide-copy p { margin-top: 5px; font-size: .875rem; line-height: 1.4; }
+@media (max-width: 780px) {
+  .studio-intro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.studio-name { display: grid; max-width: 360px; gap: 6px; margin-top: 16px; }
+.studio-name input { min-height: 44px; width: 100%; padding: 8px; border: 1px solid #9b5975; border-radius: 6px; background: #fffaf4; font: inherit; color: var(--ink); }
+.studio-closet { list-style: none; padding: 0; margin-top: 16px; }
+.studio-closet li { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: #ffe1eb; }
+.appearance-options { display: grid; gap: 6px; margin-block: 10px; }
+.appearance-options { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
+.studio .appearance-options button {
+  display: grid; justify-items: center; align-content: center; gap: 5px;
+  min-width: 0; min-height: 44px; padding: 5px; border: 1px solid #9b5975; border-radius: 7px;
+  background: #fffaf4; color: var(--ink); font: 650 .875rem/1.25 "Segoe UI", sans-serif; cursor: var(--studio-pointer, pointer);
+}
+.studio .appearance-options button:hover { background: #ffe1eb; }
+.studio .appearance-options [aria-pressed="true"],
+.studio .frame-button[aria-pressed="true"] { background: #ffe1eb; box-shadow: inset 0 0 0 2px var(--pink); }
+.swatch { display: block; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #6a4054; background: var(--swatch); }
+.studio-reset { background: none; border: 0; padding-inline: 0; font: inherit; text-decoration: underline; cursor: var(--studio-pointer, pointer); }
+@media (max-width: 720px) {
+  .studio-split { grid-template-columns: minmax(0, 1fr); }
+  .studio-editor { align-items: start; }
+  .studio-editor .character-stage { position: sticky; top: 0; z-index: 1; }
+  .studio-editor .character-stage .character-svg { height: clamp(116px, 31svh, 225px); }
+  .studio-editor :is(button, a) { scroll-margin-top: 235px; }
+}
+
+.wardrobe-pieces.is-hair { display: block; }
+.hair-wardrobe { max-width: 720px; }
+[data-hair-preview] { background: #ebd4df; border-radius: 8px; margin-bottom: 10px; }
+[data-hair-preview] .character-svg, .builder-stage [data-saved-avatar] .character-svg { height: clamp(235px, 41vw, 500px); }
+.hair-wardrobe h3 { padding-inline: 0; }
+.hair-heading-row { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px; }
+.hair-colour-palette { display: grid; grid-template-columns: repeat(6, minmax(0, 22px)); gap: 3px; }
+.hair-colour-palette button { display: grid; place-items: center; min-width: 0; height: 30px; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: var(--studio-pointer, pointer); }
+.hair-colour-palette button span { width: min(14px, 75%); aspect-ratio: 1; border-radius: 50%; background: var(--swatch); }
+.hair-colour-palette button[aria-pressed="true"] span { outline: 1px solid var(--wine); outline-offset: 2px; }
+.hair-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 7px; }
+.hair-options button {
+  display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; min-height: 44px; padding: 6px;
+  border: 1px solid #9b5975; border-radius: 7px; color: var(--ink); background: #fffaf4;
+  font: 650 .875rem/1.25 "Segoe UI", sans-serif; cursor: var(--studio-pointer, pointer);
+}
+.hair-options button > span { display: block; width: 100%; background: #fcf0e4; }
+.hair-options .character-svg { height: 88px; }
+.hair-options button[aria-pressed="true"] { background: #ffe1eb; box-shadow: inset 0 0 0 2px var(--pink); }
+.hair-reset { border: 0; padding-inline: 0; margin-top: 12px; background: transparent; font: inherit; text-decoration: underline; cursor: var(--studio-pointer, pointer); }
+
+.body-settings { margin-top: 18px; }
+
+.wardrobe.builder-wardrobe { padding: 20px; overflow: visible; }
+.builder-wardrobe-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(8px, 2vw, 18px);
+  margin-top: 16px;
+}
+.builder-category-rail {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-self: start;
+  margin: 0;
+  padding: 5px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f4e6e8;
+}
+.builder-category { position: relative; }
+.builder-category-rail button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; }
+.builder-category-tip {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(170px, calc(100vw - 130px));
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #3c0d27;
+  color: #fff3e7;
+  font-size: .875rem;
+  line-height: 1.25;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.builder-category-rail button:focus-visible + .builder-category-tip { visibility: visible; opacity: 1; }
+@media (hover: hover) {
+  .builder-category-rail button:hover + .builder-category-tip { visibility: visible; opacity: 1; }
+}
+.builder-category-content { min-width: 0; }
+.builder-category-content > h3 { padding: 0 0 10px; color: var(--wine); font-size: 1rem; }
+.builder-category-content .wardrobe-pieces:not(.is-hair),
+.builder-category-content .hair-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.builder-category-content .wardrobe-pieces > article { min-width: 0; }
+.builder-category-content .hair-options button { overflow-wrap: anywhere; }
+.builder-category-content .wardrobe-pieces > p { grid-column: 1 / -1; }
+[data-wearable-preview] { background: #f7e9e6; border-radius: 8px; }
+[data-wearable-preview] .character-svg { height: 280px; }
+[data-wearable-status]:empty { display: none; }
+.wardrobe-product-link[hidden] { display: none; }
+[data-garment-source-result] img { display: block; width: 100%; max-height: 180px; object-fit: contain; }
+.wearable-thumbnail { display: block; width: 100%; height: 108px; }
+.wearable-piece .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.account-deletion { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); }
+.account-deletion summary { width: fit-content; color: var(--wine); cursor: var(--studio-pointer, pointer); font-weight: 650; }
+.account-deletion p { margin-top: 8px; }
