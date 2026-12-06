@@ -41,12 +41,12 @@ const avatarAssets = {
 for (const size of ['small', 'medium', 'large']) {
   avatarAssets['mint-tank-' + size] = { src: dressUpAvatarPath + `mint-tank-${size}.png?v=3` };
   avatarAssets['dark-wash-jeans-' + size] = { src: dressUpAvatarPath + `dark-wash-jeans-${size}.svg` };
-  avatarAssets['suede-aviator-jacket-' + size] = { src: dressUpAvatarPath + `suede-aviator-painted-${size}.png?v=6` };
+  avatarAssets['suede-aviator-jacket-' + size] = { src: dressUpAvatarPath + `suede-aviator-painted-${size}.png?v=7` };
   avatarAssets['shared-body-' + size] = {
-    src: dressUpAvatarPath + `shared-body-${size}.png?v=2`,
+    src: dressUpAvatarPath + `shared-body-${size}.png?v=4`,
     skinAsset: 'shared-body-skin-' + size,
   };
-  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.png?v=2` };
+  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.png?v=4` };
 }
 
 for (const [size, x] of [['small', 661], ['medium', 690], ['large', 721]]) {

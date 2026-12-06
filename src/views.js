@@ -48,8 +48,7 @@ const wardrobeCategoryDetails = {
 function wardrobePreview(builder, items, mode) {
   const categories = wardrobeCategories.map(({ id, label }) => {
     const count = id === 'hair' ? Object.keys(wardrobeHair).length : items.filter(piece => piece.category === id).length +
-      wearablePieces.filter(([, piece]) => piece.closetCategory === id).length +
-      (builder ? samplePieces.filter(piece => piece.category === id).length : 0);
+      wearablePieces.filter(([, piece]) => piece.closetCategory === id).length;
     const control = `type="button" data-category="${id}" aria-pressed="${id === 'tops'}" aria-controls="wardrobe-pieces"`;
     if (!builder) return `<button ${control}>${label} <span>${count}</span></button>`;
     const { description, icon } = wardrobeCategoryDetails[id];
@@ -63,25 +62,7 @@ function wardrobePreview(builder, items, mode) {
   const pieces = '<div id="wardrobe-pieces" class="wardrobe-pieces" aria-live="polite"></div>';
   return `<section class="wardrobe${builder ? ' builder-wardrobe' : ''}" aria-labelledby="wardrobe-title">
     <h2 id="wardrobe-title">${builder ? 'Wardrobe preview' : 'Your wardrobe'}</h2>
-    ${builder ? '<p>Try on clothes or switch hairstyles.</p>' : `<details class="closet-add">
-      <summary>Add a piece</summary>
-      <form class="studio-name" data-closet-add>
-        <label>Shopping link <input name="url" type="url"></label>
-        <label>Or upload a product photo <input name="photo" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label>
-        <button class="button secondary" type="button" data-preview-wearable>Preview garment</button>
-        <p role="status" data-wearable-status></p>
-        <section data-garment-snip hidden>
-          ${extensionPanel ? '<button class="button secondary" type="button" data-capture-snip>Snip shopping tab</button>' :
-            '<a class="text-link" data-open-extension-snip target="_blank" rel="noopener noreferrer" hidden>Open in Chrome extension</a>'}
-          <label>Upload a screenshot to snip <input name="screenshot" type="file" accept="image/png,image/jpeg,image/webp,image/avif"></label>
-          <p>Drag a box around just the garment, then use that crop.</p>
-          <canvas data-snip-canvas aria-label="Screenshot crop area" style="max-width:100%;height:auto;touch-action:none" hidden></canvas>
-          <button type="button" class="button secondary" data-apply-snip disabled>Use crop</button>
-        </section>
-        <div data-wearable-preview hidden></div>
-        <button class="button" type="submit">Save piece</button>
-      </form>
-    </details>`}
+    ${builder ? '<p>Try on clothes or switch hairstyles.</p>' : ''}
     ${!builder && mode === 'cloud' && readCloset().some(piece => !items.some(saved => saved.id === piece.id))
       ? '<form data-closet-import><button class="button secondary" type="submit">Bring in pieces from this browser</button></form>' : ''}
     <p role="status" data-closet-status></p>
@@ -92,8 +73,7 @@ function wardrobePreview(builder, items, mode) {
   </section>`;
 }
 function renderClosetPieces(categoryId, builder, equipped = {}) {
-  const pieces = builder ? samplePieces.filter(piece => piece.category === categoryId) : [];
-  const wearable = wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId).map(([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
+  return wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId).map(([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
     ${builder
       ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equipped[piece.category]?.[piece.slot] === id}"><img src="${piece.thumbnail}" alt=""></button>`
       : `<img src="${piece.thumbnail}" alt="${piece.name}">`}
@@ -103,11 +83,6 @@ function renderClosetPieces(categoryId, builder, equipped = {}) {
       </svg>
     </a>
   </article>`).join('');
-  return wearable + pieces.map(piece => `
-    <article class="wardrobe-cutout">
-      <div class="piece-art" role="img" aria-label="${piece.name}"><i class="${piece.artwork}" style="--garment: ${piece.tone}"></i></div>
-    </article>
-  `).join('');
 }
 
 function appendSavedClosetPieces(container, items, editable, equipped) {
@@ -160,10 +135,20 @@ function appendSavedClosetPieces(container, items, editable, equipped) {
       card.insertAdjacentHTML('beforeend', `<form class="studio-name" data-closet-move>
         <label>Category <select name="category">${closetCategoryOptions()}</select></label>
         <button class="button secondary" type="submit">Move piece</button>
-      </form>`);
+      </form>
+      <details>
+        <summary>Delete piece</summary>
+        <form data-closet-delete>
+          <p>Remove this piece from My Closet?</p>
+          <button class="button secondary" type="submit">Confirm deletion</button>
+        </form>
+      </details>`);
       const form = card.querySelector('form');
       form.dataset.closetMove = item.id;
       form.elements.category.value = item.category;
+      const removal = card.querySelector('[data-closet-delete]');
+      removal.dataset.closetDelete = item.id;
+      removal.querySelector('button').setAttribute('aria-label', `Delete ${item.name} from My Closet`);
     }
     container.append(card);
   }

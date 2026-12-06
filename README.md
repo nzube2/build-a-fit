@@ -19,24 +19,15 @@ Open http://127.0.0.1:8000/ in a browser. Use Ctrl+C to stop the server.
 - `src/views.js` contains the dashboard and labelled feature placeholders.
 - `src/styles.css` contains the responsive layouts and preview illustrations.
 
-## Wardrobe and browser capture previews
+## Curated wardrobe
 
-Use **My Closet → Add a piece** to save an item name, shopping link and category. Signed-in saves go to the shared closet for that account. Signed-out saves stay in the browser and can be copied with **Bring in pieces from this browser** after signing in. Category filters show saved item counts. Moving a piece keeps its shopping link. Outfit Builder shows saved pieces alongside its samples. The shared closet is separate from the avatar cloud backup.
-
-Apply `supabase/migrations/202612050001_closet_pieces.sql` to enable the shared closet. To verify it, save a piece in one signed-in browser profile, open My Closet in a second profile signed in to the same account, then move the piece and confirm its original link still works.
-
-Follow **Preview browser capture** from My Closet while running the local site. The preview lets you edit sample product details and correct the suggested category. Preview captures are saved on the device and can be brought into the shared closet after signing in.
-
-The Chrome side panel uses the same closet categories, import form and garment processor as the web app.
+My Closet and Outfit Builder use the hand-fitted catalog in `src/avatar-state.js`. Each piece links to the original shop. Existing saved pieces remain accessible with their original links and categories. Automatic garment imports are paused in both the web app and the Chrome side panel.
 
 ### Local Chrome side panel
 
 1. Start Build a Fit at `http://127.0.0.1:3000`.
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select this project's `extension` folder.
-3. Open Build a Fit from Chrome's Extensions menu. Choose **Open account tab** to manage sign-in in the same Chrome profile.
-4. On a shopping page, choose **Snip shopping tab**, select the product tab in Chrome's picker, then crop around the garment and choose **Use crop**. Paste the shopping URL if you opened the side panel directly. After a failed web import, **Open in Chrome extension** opens the product next to the panel and carries the original URL into the form.
-
-Reload the unpacked extension and refresh Build a Fit after updating. Chrome asks which tab to capture. The panel grabs one frame, stops the capture and sends only the chosen crop to the garment processor. Screenshot upload remains available.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the project's `extension` folder. Use **Reload** for an existing installation.
+3. Open Build a Fit from Chrome's Extensions menu to browse the curated closet. Choose **Open account tab** to manage sign-in.
 
 ## Avatar architecture
 
@@ -56,17 +47,9 @@ Register raster assets with a stable ID, category, slot, layer, path, and artboa
 
 Wardrobe bags use the handheld accessory slot. Draw the handle around the existing left-hand grip and use the size-specific bag placements in `src/avatar-state.js`. The renderer draws the original fingers in front of the handle.
 
-### Garment processing
+### Adding a curated find
 
-In **My Closet → Add a piece**, paste a shopping link or upload a product image. If the site blocks image access, upload a screenshot and drag a crop around the garment. The shopping link stays attached after using a crop. **Preview garment** shows the traced cutout or the avatar fit. The app derives the item name and category.
-
-- **Image intake.** Product pages must expose a browser-readable product image through Open Graph or Twitter metadata. Direct image URLs also work when readable. Supported uploads are PNG, JPEG, WebP and AVIF up to 12 MB. Transparent and plain backgrounds can produce a clean cutout.
-- **Tracing and fit.** The consumer flow converts foreground pixels into coloured SVG paths. Supported silhouettes can use the fitted tank or handheld bag placement for Small, Medium and Large. A recognised garment with an unsupported silhouette can be saved as a reference. The hand-authored wardrobe uses its original sprites.
-- **Storage.** Original images, cutouts and generated SVGs are stored in account-scoped browser storage. Supabase syncs closet metadata and shopping links. Apply both `202612060001_closet_wearables.sql` and `202612060002_garment_references.sql` before using the shared closet.
-
-The web app and extension panel call `createGarmentProcessor({ store }).process({ file, url, vectorise: true }, { signal, onProgress })`. The result contains source records, a cutout, a traced SVG when possible and a fit identifier when supported. `get(id)` retrieves the cached asset.
-
-Run **node --test tests/*.test.js** for classification coverage, isolation, processing retries, cache reuse and avatar layer checks.
+Prepare a transparent, fitted sprite for each supported body size and a separate cutout thumbnail. Register the sprite IDs, slot, category, thumbnail and original shopping URL in `src/avatar-state.js`. Check placement in Outfit Builder with neighbouring layers equipped.
 
 ## Milestone 1: Accounts and studio backup
 

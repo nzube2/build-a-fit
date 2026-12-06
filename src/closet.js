@@ -85,6 +85,10 @@ function createCloudCloset(client, userId) {
       const { error } = await table().update({ category }).eq('user_id', userId).eq('id', id).select('id').single();
       if (error) throw error;
     },
+    async remove(id) {
+      const { error } = await table().delete().eq('user_id', userId).eq('id', id);
+      if (error) throw error;
+    },
     async import(items) {
       for (let start = 0; start < items.length; start += 100) {
         const rows = items.slice(start, start + 100).map(piece => ({

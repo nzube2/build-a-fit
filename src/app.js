@@ -2,16 +2,13 @@ const main = document.querySelector('#view');
 const shell = document.querySelector('.shell');
 const navigation = document.querySelectorAll('nav a');
 const extensionPanel = window.parent !== window && new URLSearchParams(location.search).get('surface') === 'extension';
-const extensionSnipLink = extensionPanel ? closetProductUrl(new URLSearchParams(location.search).get('snip')) : '';
 shell.classList.toggle('is-extension-panel', extensionPanel);
 let closetView = { mode: 'loading', items: [] };
 let watchingClosetAccount = false;
 let builderSelections = null;
 const closetWearableAssets = new Set();
-const wearableDrafts = new WeakMap();
 const garmentProcessors = new Map();
 const closetVectorUrls = new Map();
-let draftVectorUrl;
 
 function closetGarmentProcessor() {
   const scope = closetView.userId ?? 'guest';
@@ -81,82 +78,6 @@ function syncClosetWearables(items) {
   }
 }
 
-async function previewClosetWearable(form) {
-  const { url, photo } = form.elements;
-  const file = photo.files[0] ?? garmentSnips.get(form);
-  if (!url.reportValidity()) return null;
-  const status = form.querySelector('[data-wearable-status]');
-  const preview = form.querySelector('[data-wearable-preview]');
-  const extensionLink = form.querySelector('[data-open-extension-snip]');
-  if (extensionLink) {
-    delete extensionLink.dataset.toolbarFallback;
-    extensionLink.textContent = 'Open in Chrome extension';
-    const product = closetProductUrl(url.value.trim());
-    extensionLink.hidden = !product;
-    if (product) extensionLink.href = product;
-  }
-  const button = form.querySelector('[data-preview-wearable]');
-  const input = { url: url.value.trim(), file, vectorise: true };
-  const request = new AbortController();
-  wearableDrafts.get(form)?.request?.abort();
-  wearableDrafts.set(form, { request });
-  button.disabled = true;
-  preview.hidden = true;
-  try {
-    const asset = await closetGarmentProcessor().process(input, {
-      signal: request.signal,
-      onProgress: stage => {
-        status.textContent = {
-          'reading-image': 'Reading the product…',
-          'preparing-image': 'Preparing the product image…',
-          classifying: 'Checking for a compatible fit…',
-          illustrating: 'Preparing the illustration…',
-        }[stage];
-      },
-    });
-    if (!form.isConnected || wearableDrafts.get(form)?.request !== request) return null;
-    const { vectorFit, classification, processed, reason } = asset;
-    wearableDrafts.set(form, { asset });
-    if (draftVectorUrl) URL.revokeObjectURL(draftVectorUrl);
-    if (processed.vector) draftVectorUrl = URL.createObjectURL(processed.vector);
-    if (vectorFit) {
-      const piece = avatarAssets[vectorFit];
-      const parts = registerVectorWearable('wearable-draft', vectorFit, draftVectorUrl);
-      try {
-        const avatar = wardrobeAvatar();
-        renderAvatar(preview, setAvatarSlot(avatar, piece.category, piece.slot, 'wearable-draft'), { id: 'wearable-draft-preview' });
-      } finally {
-        parts.forEach(part => delete avatarAssets[part]);
-      }
-      preview.hidden = false;
-      status.textContent = 'Your garment is ready to try on. Save piece to keep it.';
-    } else {
-      form.querySelector('[data-garment-snip]').hidden = false;
-      if (processed.vector) {
-        const cutout = document.createElement('img');
-        cutout.src = draftVectorUrl;
-        cutout.alt = 'Traced garment cutout';
-        cutout.style.maxWidth = '12rem';
-        preview.replaceChildren(cutout);
-        preview.hidden = false;
-      }
-      status.textContent = reason === 'no-cutout'
-        ? 'Could not isolate the garment. Try a front-facing photo on a plain background or snip a screenshot.'
-        : 'This cutout does not have a supported avatar fit yet.';
-      if (classification.category) status.textContent += ' You can save it as a closet reference.';
-    }
-    return asset;
-  } catch (error) {
-    if (!request.signal.aborted) {
-      status.textContent = error.message || 'Could not prepare this garment. Try again.';
-      if (error.code === 'product-image-unavailable') form.querySelector('[data-garment-snip]').hidden = false;
-    }
-    return null;
-  } finally {
-    button.disabled = false;
-  }
-}
-
 function builderAvatar() {
   const look = wardrobeAvatar();
   return builderSelections ? normalizeAvatar({ ...look, ...builderSelections }) : look;
@@ -181,7 +102,7 @@ function renderClosetStatus() {
     link.textContent = ' Account & backup';
     status.append(link);
   }
-  for (const button of main.querySelectorAll('[data-closet-add] button, [data-closet-move] button')) {
+  for (const button of main.querySelectorAll('[data-closet-move] button, [data-closet-delete] button')) {
     button.disabled = ['loading', 'error'].includes(closetView.mode);
   }
 }
@@ -238,10 +159,6 @@ function focusView() {
 }
 
 function render(moveFocus = false, categoryId = closetCategories[0].id) {
-  if (draftVectorUrl) {
-    URL.revokeObjectURL(draftVectorUrl);
-    draftVectorUrl = null;
-  }
   syncClosetWearables(closetView.items);
   const requested = location.hash.slice(1);
   const settings = studio.completed && requested === 'settings';
@@ -273,18 +190,6 @@ function render(moveFocus = false, categoryId = closetCategories[0].id) {
     document.title = `${title} | Build a Fit`;
     main.innerHTML = content;
     if (route === 'closet') main.insertAdjacentHTML('beforeend', wardrobePreview(false, closetView.items, closetView.mode));
-    const addForm = main.querySelector('[data-closet-add]');
-    if (addForm) {
-      bindGarmentSnip(addForm, previewClosetWearable);
-      if (extensionPanel) {
-        addForm.closest('details').open = true;
-        addForm.querySelector('[data-garment-snip]').hidden = false;
-        if (extensionSnipLink) {
-          addForm.elements.url.value = extensionSnipLink;
-          addForm.querySelector('[data-wearable-status]').textContent = 'Choose Snip shopping tab and select the product page.';
-        }
-      }
-    }
     if (route === 'builder') main.querySelector('.builder-stage').insertAdjacentHTML('beforeend', wardrobePreview(true, closetView.items, closetView.mode));
     const avatar = main.querySelector('[data-saved-avatar]');
     if (avatar) renderAvatar(avatar, route === 'builder' ? builderAvatar() : studio.avatar);
@@ -350,10 +255,6 @@ main.addEventListener('click', event => {
 
   if (button.dataset.accountAction) {
     void runAccountAction(button.dataset.accountAction);
-    return;
-  }
-  if (button.hasAttribute('data-preview-wearable')) {
-    void previewClosetWearable(button.form);
     return;
   }
   if (button.dataset.garmentSource) {
@@ -423,18 +324,6 @@ main.addEventListener('click', event => {
 });
 
 main.addEventListener('input', event => {
-  const wearableForm = event.target.closest('[data-closet-add]');
-  if (wearableForm) {
-    wearableDrafts.get(wearableForm)?.request?.abort();
-    wearableDrafts.delete(wearableForm);
-    if (event.target.name !== 'screenshot') garmentSnips.delete(wearableForm);
-    if (draftVectorUrl) {
-      URL.revokeObjectURL(draftVectorUrl);
-      draftVectorUrl = null;
-    }
-    wearableForm.querySelector('[data-wearable-preview]').hidden = true;
-    wearableForm.querySelector('[data-wearable-status]').textContent = '';
-  }
   if (event.target.name !== 'studioName') return;
   studio.name = event.target.value.trim().slice(0, 50);
   event.target.setCustomValidity(studio.name || !event.target.value ? '' : 'Enter your preferred name.');
@@ -442,63 +331,50 @@ main.addEventListener('input', event => {
 });
 
 main.addEventListener('submit', async event => {
-  const closetForm = event.target.closest('[data-closet-add], [data-closet-move], [data-closet-import]');
+  const closetForm = event.target.closest('[data-closet-move], [data-closet-import], [data-closet-delete]');
   if (closetForm) {
     event.preventDefault();
     const view = closetView;
     if (view.saving || !['cloud', 'local'].includes(view.mode)) return;
     const importing = closetForm.hasAttribute('data-closet-import');
-    const moving = closetForm.hasAttribute('data-closet-move');
-    let garment = wearableDrafts.get(closetForm)?.asset;
-    const adding = closetForm.hasAttribute('data-closet-add');
-    if (adding && !garment) {
-      view.saving = true;
-      try { garment = await previewClosetWearable(closetForm); }
-      finally { view.saving = false; }
-      if (!garment || closetView !== view || !closetForm.isConnected) return;
-    }
-    const fields = new FormData(closetForm);
-    const category = adding ? garment.classification.category : importing ? activeClosetCategory() : fields.get('category');
-    if (adding && !category) {
-      closetForm.querySelector('[data-wearable-status]').textContent = 'Could not identify the garment category. Try a clearer photo or crop.';
-      return;
-    }
-    if (!importing && !closetCategories.some(entry => entry.id === category)) return;
+    const deleting = closetForm.hasAttribute('data-closet-delete');
+    const category = importing || deleting ? activeClosetCategory() : new FormData(closetForm).get('category');
+    if (!closetCategories.some(entry => entry.id === category)) return;
     const status = main.querySelector('[data-closet-status]');
     const items = view.store ? view.items : readCloset();
-    const existing = items.find(item => item.id === closetForm.dataset.closetMove);
-    if (moving && !existing) {
+    const id = deleting ? closetForm.dataset.closetDelete : closetForm.dataset.closetMove;
+    const existing = items.find(item => item.id === id);
+    if (!importing && !existing) {
       status.textContent = 'This piece is no longer available.';
-      return;
-    }
-    const piece = adding ? makeClosetPiece({ name: garment.source.name, url: garment.source.url, category, garment }) : null;
-    if (!moving && !importing && !piece) {
-      status.textContent = 'Could not save this garment. Try another photo or shopping link.';
-      return;
-    }
-    if (piece && items.some(item => item.id === piece.id)) {
-      status.textContent = 'This garment is already in My Closet.';
       return;
     }
     view.saving = true;
     const submit = closetForm.querySelector('button[type="submit"]');
     submit.disabled = true;
+    let localCopyKept = false;
     try {
       if (importing) {
         if (!view.store) return;
         const savedIds = new Set(items.map(item => item.id));
         await view.store.import(readCloset().filter(item => !savedIds.has(item.id)));
         view.items = await view.store.list();
-      } else {
-        const updated = moving ? items.map(item => item.id === existing.id ? { ...item, category } : item) : [...items, piece];
-        if (!view.store) writeCloset(updated);
-        else if (moving) await view.store.move(existing.id, category);
-        else await view.store.add(piece);
-        view.items = updated;
-        if (garment?.vectorFit) {
-          view.vectors ??= new Map();
-          view.vectors.set(garment.id, garment);
+      } else if (deleting) {
+        if (view.store) await view.store.remove(existing.id);
+        const localItems = readCloset();
+        if (localItems.some(item => item.id === existing.id)) {
+          try {
+            writeCloset(localItems.filter(item => item.id !== existing.id));
+          } catch (error) {
+            if (!view.store) throw error;
+            localCopyKept = true;
+          }
         }
+        view.items = items.filter(item => item.id !== existing.id);
+      } else {
+        const updated = items.map(item => item.id === existing.id ? { ...item, category } : item);
+        if (!view.store) writeCloset(updated);
+        else await view.store.move(existing.id, category);
+        view.items = updated;
       }
     } catch {
       status.textContent = 'Could not save your closet change. Please try again.';
@@ -510,7 +386,9 @@ main.addEventListener('submit', async event => {
     if (closetView !== view) return;
     render(false, category);
     main.querySelector(`[data-category="${category}"]`).focus();
-    main.querySelector('[data-closet-status]').textContent = importing ? 'Browser pieces added to your account.' : moving ? 'Piece moved.' : 'Piece saved.';
+    main.querySelector('[data-closet-status]').textContent = deleting
+      ? (localCopyKept ? 'Deleted from your account. The browser copy could not be removed.' : 'Piece deleted.')
+      : importing ? 'Browser pieces added to your account.' : 'Piece moved.';
     return;
   }
   const accountForm = event.target.dataset.accountForm;

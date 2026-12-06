@@ -1,8 +1,7 @@
 """Fit the painted jacket to the avatar without editing the underlying pose."""
 from pathlib import Path
-from math import exp
 from runpy import run_path
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 DRESS_UP = run_path(str(ROOT / 'scripts/export-dress-up-sprites.py'))
@@ -56,27 +55,70 @@ def fit_inner_sleeves(row, base_alpha, y):
     return row
 
 
-def finish_cuffs(jacket):
-    """Keep the cuff outline and soften the painted black holes at the grip."""
-    source = jacket.copy()
-    pixels = jacket.load()
-    for left, right in ((202, 279), (741, 822)):
-        for y in range(754, 795):
-            for x in range(left, right):
-                r, g, b, alpha = source.getpixel((x, y))
-                if alpha < 240 or r >= 39:
-                    continue
-                if any(source.getpixel((x + dx, y + dy))[3] < 220
-                       for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2))):
-                    continue
-                sr, sg, sb, sample_alpha = source.getpixel((x, y - 13))
-                if sample_alpha < 240:
-                    continue
-                amount = .75 * (1 - r / 39)
-                shade = tuple(round(old + (sample - old) * amount) for old, sample in
-                              zip((r, g, b), (sr, sg, sb)))
-                pixels[x, y] = (*shade, alpha)
+# Each path starts at the original sleeve, then follows its forearm to the wrist.
+# The seam curves on each cuff follow the angle of that hand.
+CUFFS = (
+    ((165, 300), (182, 704), (
+        ((181, 721), (197, 738), (224, 748)),
+        ((238, 757), (260, 758), (277, 750)),
+        ((278, 737), (273, 720), (284, 704)),
+    ), ((216, 741), (231, 748), (257, 753), (275, 743))),
+    ((714, 850), (832, 704), (
+        ((832, 722), (816, 738), (802, 747)),
+        ((789, 757), (762, 759), (742, 750)),
+        ((744, 736), (745, 720), (732, 704)),
+    ), ((808, 741), (790, 749), (763, 753), (744, 743))),
+)
 
+
+def curve(points):
+    for step in range(25):
+        t = step / 24
+        u = 1 - t
+        weights = (u ** 3, 3 * u * u * t, 3 * u * t * t, t ** 3)
+        yield tuple(sum(weight * point[axis] for weight, point in zip(weights, points))
+                    for axis in (0, 1))
+
+
+def finish_cuffs(jacket):
+    top, bottom, scale = 704, 797, 4
+    for (left, right), start, segments, seam in CUFFS:
+        old = jacket.crop((left, top, right, bottom))
+        width, height = old.size
+        mask = Image.new('L', (width * scale, height * scale))
+        outline = [start]
+        for segment in segments:
+            outline.extend(curve((outline[-1], *segment)))
+        def to_local(points, dy=0):
+            return [((x - left) * scale, (y - top + dy) * scale) for x, y in points]
+        ImageDraw.Draw(mask).polygon(to_local(outline), fill=255)
+        alpha = mask.resize(old.size, Image.Resampling.LANCZOS)
+        cuff = Image.new('RGBA', old.size)
+        old_alpha = old.getchannel('A')
+        for row in range(height):
+            target = alpha.crop((0, row, width, row + 1)).point(lambda a: 255 if a > 125 else 0).getbbox()
+            source_y = row * .40
+            sy = int(source_y)
+            source = old_alpha.crop((0, sy, width, sy + 1)).point(lambda a: 255 if a > 145 else 0).getbbox()
+            if not target or not source:
+                continue
+            sl, _, sr, _ = source
+            tl, _, tr, _ = target
+            ratio = (sr - sl - 4) / (tr - tl)
+            texture = old.transform((width, 1), Image.Transform.AFFINE,
+                (ratio, 0, sl + 2 - tl * ratio, 0, 1, source_y), Image.Resampling.BICUBIC)
+            cuff.paste(texture, (0, row))
+        cuff.putalpha(alpha)
+        # Outline and a narrow, shaded seam retain the painted suede texture.
+        stitching = Image.new('RGBA', mask.size)
+        drawing = ImageDraw.Draw(stitching)
+        drawing.line(to_local(outline), fill=(28, 18, 14, 220), width=12)
+        stitch = list(curve(seam))
+        drawing.line(to_local(stitch, 1), fill=(31, 19, 14, 150), width=9)
+        drawing.line(to_local(stitch, -1), fill=(128, 92, 71, 125), width=5)
+        result = Image.alpha_composite(cuff, stitching.resize(old.size, Image.Resampling.LANCZOS))
+        result.putalpha(alpha)
+        jacket.paste(result, (left, top))
 
 def main():
     source = Image.open(SOURCE).convert('RGBA')

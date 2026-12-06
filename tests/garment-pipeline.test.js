@@ -14,6 +14,26 @@ const { classifyGarment, createGarmentProcessor, isolatePlainBackground, makeClo
   '({ classifyGarment, createGarmentProcessor, isolatePlainBackground, makeClosetPiece })', context,
 );
 
+test('cloud closet deletion is scoped to the account and piece', async () => {
+  const createCloudCloset = vm.runInContext('createCloudCloset', context);
+  const filters = [];
+  const request = {
+    eq(column, value) {
+      filters.push([column, value]);
+      return this;
+    },
+    then(resolve) { resolve({ error: null }); },
+  };
+  const client = {
+    from(table) {
+      assert.equal(table, 'closet_pieces');
+      return { delete: () => request };
+    },
+  };
+  await createCloudCloset(client, 'owner-id').remove('piece-id');
+  assert.deepEqual(filters, [['user_id', 'owner-id'], ['id', 'piece-id']]);
+});
+
 test('traces uploaded colours and attaches the generated SVG to the fitted avatar slot', async () => {
   const pixels = new Uint8ClampedArray(40 * 60 * 4);
   for (let y = 0; y < 60; y++) {
