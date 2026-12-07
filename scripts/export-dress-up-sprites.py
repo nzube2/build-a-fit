@@ -1,5 +1,6 @@
 """Export registered game sprites from the approved Medium tank illustration."""
 from pathlib import Path
+from runpy import run_path
 from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,6 +94,42 @@ def arm_bounds(alpha, y, left, right):
     return (positions[0], positions[-1]) if positions else None
 
 
+def smooth_shoulders(body, layers):
+    """Blend the outer shoulder into the upper arm with a local contour warp."""
+    outputs = [layer.copy() for layer in layers]
+    alpha = body.getchannel('A')
+    for side in (-1, 1):
+        scan = range(260, 490) if side == -1 else range(765, 534, -1)
+        edges = {}
+        for y in range(314, 480):
+            x = next(x for x in scan if alpha.getpixel((x, y)) > 127)
+            inside = alpha.getpixel((x, y))
+            outside = alpha.getpixel((x + side, y))
+            edges[y] = x + side * (inside - 127) / (inside - outside)
+        cap_y, join_y = 368, 458
+        cap = sum(edges[y] for y in range(364, 373)) / 9
+        join = sum(edges[y] for y in range(454, 463)) / 9
+        for y in range(342, 467):
+            edge = edges[y]
+            # Bridge the shoulder cap and the arm directly through the pinch.
+            # The cap and the upper arm provide fixed landmarks for each size.
+            t = max(0, min(1, (y - cap_y) / (join_y - cap_y)))
+            target = cap + (join - cap) * t * t * (3 - 2 * t)
+            taper = min(1, (y - 342) / 30, (467 - y) / 26)
+            shift = (target - edge) * taper * taper * (3 - 2 * taper)
+            anchor = edge - side * 42
+            left = round(min(anchor, edge + side * 8))
+            right = round(max(anchor, edge + side * 8))
+            scale = (edge - anchor) / (edge + shift - anchor)
+            for layer, output in zip(layers, outputs):
+                row = layer.crop((0, y, layer.width, y + 1))
+                fitted = row.transform((right - left, 1), Image.Transform.AFFINE,
+                    (scale, 0, anchor + (left - anchor) * scale, 0, 1, 0),
+                    Image.Resampling.BICUBIC)
+                output.paste(fitted, (left, y))
+    return outputs
+
+
 def rebuild_body(original, painted, garment):
     """Bake a shared base with a neutral underlayer and the original lower arms."""
     cleaned = painted.copy()
@@ -160,6 +197,7 @@ def rebuild_body(original, painted, garment):
 
 
 def main():
+    outline = run_path(str(ROOT / 'scripts/avatar-outline.py'))
     OUTPUT.mkdir(exist_ok=True)
     source = Image.open(SOURCE).convert('RGBA')
     clean = Image.new('RGBA', source.size)
@@ -180,9 +218,11 @@ def main():
     for name in ('medium', 'small', 'large'):
         fitted_body = proportion(body, BODY_WIDTHS[name]) if name in BODY_WIDTHS else body
         fitted_tank = proportion(garment, BODY_WIDTHS[name]) if name in BODY_WIDTHS else garment
+        fitted_body, fitted_skin = smooth_shoulders(fitted_body, (fitted_body, tint_source(fitted_body)))
+        fitted_body, fitted_skin = outline['refine_outline'](fitted_body, fitted_skin, outline['body_outline_strength'])
         fitted_body.save(OUTPUT / f'shared-body-{name}.png')
         fitted_tank.save(OUTPUT / f'mint-tank-{name}.png')
-        tint_source(fitted_body).save(OUTPUT / f'shared-body-skin-{name}.png')
+        fitted_skin.save(OUTPUT / f'shared-body-skin-{name}.png')
     garment.crop(garment.getbbox()).save(OUTPUT / 'mint-tank-thumbnail.png')
 
 

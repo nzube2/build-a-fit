@@ -14,6 +14,19 @@ const { normalizeAvatar, setAvatarSlot, avatarLayerMarkup } = vm.runInContext(
   '({ normalizeAvatar, setAvatarSlot, avatarLayerMarkup })', context,
 );
 
+test('curated heels equip on every body size alongside jeans and can be removed', () => {
+  for (const bodySize of ['S', 'M', 'L']) {
+    const base = normalizeAvatar({ bodySize, clothing: { bottom: 'dark-wash-jeans' } });
+    const dressed = setAvatarSlot(base, 'shoes', undefined, 'black-patent-heels');
+    assert.equal(dressed.shoes, 'black-patent-heels');
+    assert.equal(dressed.clothing.bottom, 'dark-wash-jeans');
+    const layers = avatarLayerMarkup(dressed, 'test');
+    assert.match(layers.shoes, /black-patent-heels-front\.png/);
+    assert.match(layers['shoes-rear'], /black-patent-heels-rear\.png/);
+    assert.equal(setAvatarSlot(dressed, 'shoes', undefined, null).shoes, null);
+  }
+});
+
 // Test-only registered entries exercise compatibility without shipping placeholder art.
 const catalog = {
   body: { category: 'body', bodySizes: ['S', 'XL'] },

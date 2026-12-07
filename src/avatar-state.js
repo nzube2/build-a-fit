@@ -4,15 +4,45 @@ const dressUpAvatarPath = './assets/avatar-dress-up/';
 const hairstylePath = './assets/avatar-hair/';
 const dressUpBodies = { S: 'shared-body-small', M: 'shared-body-medium', L: 'shared-body-large' };
 const avatarAssets = {
-  'studio-body': { category: 'body', layer: 'body', bodySizes: ['M'], skinAsset: 'studio-skin', src: approvedAvatarPath + 'character.png' },
-  'studio-body-small': { category: 'body', layer: 'body', bodySizes: ['S'], skinAsset: 'studio-skin-small', src: approvedAvatarPath + 'character-small.png' },
-  'studio-body-large': { category: 'body', layer: 'body', bodySizes: ['L'], skinAsset: 'studio-skin-large', src: approvedAvatarPath + 'character-large.png' },
-  'studio-skin-small': { category: 'skin', layer: 'body-skin', src: approvedAvatarPath + 'skin-small.png' },
-  'studio-skin-large': { category: 'skin', layer: 'body-skin', src: approvedAvatarPath + 'skin-large.png' },
-  'studio-face': { category: 'face', layer: 'face', src: hairstylePath + 'head-edge.png' },
+  'gold-leaf-tassel-earrings': {
+    category: 'accessories', slot: 'earrings', layer: 'accessories', closetCategory: 'accessories',
+    src: dressUpAvatarPath + 'gold-leaf-tassel-earrings.svg', x: 432, y: 159, width: 164, height: 99,
+    thumbnail: dressUpAvatarPath + 'gold-leaf-tassel-earrings-thumbnail.svg',
+    name: 'Gold zirconia leaf tassel earrings',
+    url: 'https://us.shein.com/2pcs-Zirconia-Elegant-Long-Leaf-Tassel-Earrings-Rotatable-Twisted-Drop-Earrings-Suitable-For-Daily-Wear-p-445148198.html',
+  },
+  'burgundy-pinstripe-dress': {
+    category: 'clothing', slot: 'dress', layer: 'clothing', closetCategory: 'one-pieces',
+    bodySizes: ['S', 'M', 'L'],
+    sprites: { S: 'burgundy-dress-small', M: 'burgundy-dress-medium', L: 'burgundy-dress-large' },
+    necklineBase: 'burgundy-dress-neckline-base',
+    thumbnail: dressUpAvatarPath + 'burgundy-pinstripe-dress-thumbnail.svg?v=5',
+    name: 'Burgundy pinstripe button-front midi dress',
+    url: 'https://fr.shein.com/Po-selle-Women-s-Striped-Single-Breasted-V-Neck-Sleeveless-Casual-Velvet-Dress-Holiday-Holiday-Vacation-Burgundy-Summer-p-326381475.html',
+  },
+  'burgundy-dress-neckline-base': {
+    src: dressUpAvatarPath + 'burgundy-dress-neckline-base.png', x: 438, y: 334, width: 146, height: 91,
+  },
+  'black-patent-heels': {
+    category: 'shoes', layer: 'shoes', closetCategory: 'shoes',
+    src: dressUpAvatarPath + 'black-patent-heels-front.png', x: 299, y: 1412, width: 427, height: 124,
+    rear: 'black-patent-heels-rear',
+    thumbnail: dressUpAvatarPath + 'black-patent-heels-thumbnail.png',
+    name: 'Black patent thong heels',
+    url: 'https://us.shein.com/Glitzique-Women-s-Classic-High-Heel-Flip-Flops-Minimalist-Black-Patent-Leather-Criss-Cross-Strap-Suitable-For-Office-Summer-Square-Toe-Design-Rubber-Sole-p-454855229.html',
+  },
+  'black-patent-heels-rear': {
+    src: dressUpAvatarPath + 'black-patent-heels-rear.png', x: 299, y: 1412, width: 427, height: 124,
+  },
+  'studio-body': { category: 'body', layer: 'body', bodySizes: ['M'], skinAsset: 'studio-skin', src: dressUpAvatarPath + 'relaxed-base-medium.png?v=2' },
+  'studio-body-small': { category: 'body', layer: 'body', bodySizes: ['S'], skinAsset: 'studio-skin-small', src: dressUpAvatarPath + 'relaxed-base-small.png?v=2' },
+  'studio-body-large': { category: 'body', layer: 'body', bodySizes: ['L'], skinAsset: 'studio-skin-large', src: dressUpAvatarPath + 'relaxed-base-large.png?v=2' },
+  'studio-skin-small': { category: 'skin', layer: 'body-skin', src: dressUpAvatarPath + 'relaxed-base-skin-small.png?v=2' },
+  'studio-skin-large': { category: 'skin', layer: 'body-skin', src: dressUpAvatarPath + 'relaxed-base-skin-large.png?v=2' },
+  'studio-face': { category: 'face', layer: 'face', src: hairstylePath + 'head-outline.png' },
   'temple-hair': { src: hairstylePath + 'temple-hair.png' },
-  'studio-face-skin': { category: 'skin', layer: 'face-skin', src: approvedAvatarPath + 'head-skin.png' },
-  'studio-skin': { category: 'skin', layer: 'skin', src: approvedAvatarPath + 'skin.png' },
+  'studio-face-skin': { category: 'skin', layer: 'face-skin', src: hairstylePath + 'head-outline-skin.png' },
+  'studio-skin': { category: 'skin', layer: 'skin', src: dressUpAvatarPath + 'relaxed-base-skin-medium.png?v=2' },
   'mint-scoop-tank': { category: 'clothing', slot: 'top', layer: 'clothing', bodySizes: ['S', 'M', 'L'],
     closetCategory: 'tops',
     sprites: { S: 'mint-tank-small', M: 'mint-tank-medium', L: 'mint-tank-large' },
@@ -39,14 +69,19 @@ const avatarAssets = {
 };
 
 for (const size of ['small', 'medium', 'large']) {
+  avatarAssets['burgundy-dress-' + size] = {
+    src: dressUpAvatarPath + `burgundy-pinstripe-dress-${size}.svg?v=5`,
+    rear: 'burgundy-dress-rear-' + size,
+  };
+  avatarAssets['burgundy-dress-rear-' + size] = { src: dressUpAvatarPath + `burgundy-pinstripe-dress-rear-${size}.svg?v=5` };
   avatarAssets['mint-tank-' + size] = { src: dressUpAvatarPath + `mint-tank-${size}.png?v=3` };
   avatarAssets['dark-wash-jeans-' + size] = { src: dressUpAvatarPath + `dark-wash-jeans-${size}.svg` };
   avatarAssets['suede-aviator-jacket-' + size] = { src: dressUpAvatarPath + `suede-aviator-painted-${size}.png?v=7` };
   avatarAssets['shared-body-' + size] = {
-    src: dressUpAvatarPath + `shared-body-${size}.png?v=4`,
+    src: dressUpAvatarPath + `shared-body-${size}.png?v=7`,
     skinAsset: 'shared-body-skin-' + size,
   };
-  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.png?v=4` };
+  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.png?v=7` };
 }
 
 for (const [size, x] of [['small', 661], ['medium', 690], ['large', 721]]) {
@@ -74,6 +109,10 @@ const avatarSlots = {
   clothing: ['top', 'bottom', 'dress', 'outerwear'],
   accessories: ['earrings', 'necklace', 'other', 'bag'],
 };
+
+function equippedPiece(avatar, { category, slot }) {
+  return category === 'shoes' ? avatar.shoes : avatar[category]?.[slot];
+}
 
 function availableAvatarAsset(id, category, slot, size, catalog) {
   const asset = id && Object.hasOwn(catalog, id) ? catalog[id] : null;

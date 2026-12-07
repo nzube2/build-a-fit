@@ -6,6 +6,7 @@ shell.classList.toggle('is-extension-panel', extensionPanel);
 let closetView = { mode: 'loading', items: [] };
 let watchingClosetAccount = false;
 let builderSelections = null;
+let accessoryFilter = 'earrings';
 const closetWearableAssets = new Set();
 const garmentProcessors = new Map();
 const closetVectorUrls = new Map();
@@ -217,9 +218,16 @@ function selectClosetCategory(categoryId) {
   const heading = main.querySelector('[data-builder-category-heading]');
   if (heading) heading.textContent = wardrobeCategories.find(category => category.id === categoryId)?.label ?? '';
   pieces.classList.toggle('is-hair', categoryId === 'hair');
+  pieces.dataset.wardrobeCategory = categoryId;
+  const accessoryGroup = main.querySelector('[data-accessory-filters]');
+  accessoryGroup.hidden = categoryId !== 'accessories';
+  for (const button of accessoryGroup.querySelectorAll('[data-accessory-filter]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.accessoryFilter === accessoryFilter));
+  }
   const builder = Boolean(heading);
-  const saved = closetView.items.filter(item => item.category === categoryId);
-  pieces.innerHTML = categoryId === 'hair' ? hairWardrobe() : renderClosetPieces(categoryId, builder, builder ? builderAvatar() : undefined);
+  const saved = closetView.items.filter(item => item.category === categoryId &&
+    (categoryId !== 'accessories' || accessoryType(item) === accessoryFilter));
+  pieces.innerHTML = categoryId === 'hair' ? hairWardrobe() : renderClosetPieces(categoryId, builder, builder ? builderAvatar() : undefined, accessoryFilter);
   if (categoryId === 'hair') {
     updateWardrobeHair();
   } else {
@@ -265,18 +273,23 @@ main.addEventListener('click', event => {
     const id = button.dataset.tryPiece;
     const { category: slotGroup, slot } = avatarAssets[id];
     const look = builderAvatar();
-    const next = setAvatarSlot(look, slotGroup, slot, look[slotGroup][slot] === id ? null : id);
-    builderSelections = { clothing: next.clothing, accessories: next.accessories };
+    const next = setAvatarSlot(look, slotGroup, slot, equippedPiece(look, avatarAssets[id]) === id ? null : id);
+    builderSelections = { clothing: next.clothing, accessories: next.accessories, shoes: next.shoes };
     for (const option of main.querySelectorAll('[data-try-piece]')) {
       const pieceId = option.dataset.tryPiece;
       const asset = avatarAssets[pieceId];
-      option.setAttribute('aria-pressed', String(next[asset.category][asset.slot] === pieceId));
+      option.setAttribute('aria-pressed', String(equippedPiece(next, asset) === pieceId));
     }
     renderAvatar(main.querySelector('[data-saved-avatar]'), next);
     return;
   }
   const { category, skin } = button.dataset;
   if (category) selectClosetCategory(category);
+  const selectedAccessory = button.dataset.accessoryFilter;
+  if (Object.hasOwn(accessoryFilters, selectedAccessory)) {
+    accessoryFilter = selectedAccessory;
+    selectClosetCategory('accessories');
+  }
   const { hairStyle, hairColour } = button.dataset;
   if (hairStyle || hairColour || button.hasAttribute('data-hair-reset')) {
     const look = wardrobeAvatar();

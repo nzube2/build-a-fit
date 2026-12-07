@@ -8,8 +8,8 @@ const skinTones = {
 };
 
 const avatarLayerOrder = [
-  'definitions', 'hair-back', 'body', 'body-skin', 'face', 'face-skin', 'features', 'makeup',
-  'clothing', 'outerwear', 'shoes', 'accessories', 'hair-roots', 'hair-front', 'hair-colour',
+  'definitions', 'hair-back', 'dress-rear', 'shoes-rear', 'body', 'body-skin', 'face', 'face-skin', 'features', 'makeup',
+  'shoes', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
 ];
 
 function avatarImage(id, attributes = '') {
@@ -32,8 +32,12 @@ function avatarLayerMarkup(state, id) {
       avatarImage(sprite, piece.previewColour ? `filter="url(#${filterId})"` : '');
   }).join('');
   const { bottom, top, dress, outerwear } = state.clothing;
+  const rearDress = avatarAssets[avatarAssets[dress]?.sprites?.[state.bodySize]]?.rear;
+  const necklineBase = avatarAssets[dress]?.necklineBase;
   const hairstyle = avatarHairAssets[state.hair];
-  const bag = avatarAssets[state.accessories.bag];
+  const { earrings, ...accessories } = state.accessories;
+  const bag = avatarAssets[accessories.bag];
+  const rearShoe = avatarAssets[state.shoes]?.rear;
   const bagPlacement = bag?.sprites ? avatarAssets[bag.sprites[state.bodySize]] : null;
   const hairFilter = state.colour === 'Natural' ? '' : `filter="url(#${id}-hair-tint)"`;
   const tintedTemples = hairFilter && ['buzz', 'curls', 'ponytail'].includes(state.hair)
@@ -57,8 +61,11 @@ function avatarLayerMarkup(state, id) {
       </clipPath>` : ''}
     </defs>`,
     'hair-back': hairstyle.back ? avatarImage(hairstyle.back, hairFilter) : '',
+    'dress-rear': rearDress ? avatarImage(rearDress) : '',
+    'shoes-rear': rearShoe ? avatarImage(rearShoe) : '',
     body: avatarImage(bodyAsset),
-    'body-skin': channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '',
+    'body-skin': (channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '') +
+      (necklineBase ? avatarImage(necklineBase, toneFilter) : ''),
     face: avatarImage('studio-face'),
     'face-skin': channels ? avatarImage('studio-face-skin', toneFilter) : '',
     features: selected(state.face),
@@ -66,11 +73,12 @@ function avatarLayerMarkup(state, id) {
     clothing: selected({ bottom, top, dress }),
     outerwear: selected({ outerwear }),
     shoes: state.shoes ? avatarImage(state.shoes) : '',
-    accessories: selected(state.accessories) + (bagPlacement ? `<g clip-path="url(#${id}-bag-grip)">
+    accessories: selected(accessories) + (bagPlacement ? `<g clip-path="url(#${id}-bag-grip)">
       ${avatarImage(bodyAsset)}${channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : ''}
     </g>` : ''),
     'hair-roots': hairstyle.roots ? avatarImage(hairstyle.roots, toneFilter) : '',
     'hair-front': tintedTemples + avatarImage(hairstyle.front, hairFilter),
+    earrings: selected({ earrings }),
     'hair-colour': state.colour === 'Natural' ? '' : `<defs><filter id="${id}-hair-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0"/>
       <feComponentTransfer>

@@ -20,13 +20,15 @@ function fitGarment(sourceArt, widths) {
 
 for (const [garment, crop] of [
   ['dark-wash-jeans', '249 577 515 940'],
+  ['burgundy-pinstripe-dress', '298 257 430 1175'],
+  ['burgundy-pinstripe-dress-rear'],
 ]) {
   const source = fs.readFileSync(path.join(root, 'character-concepts', garment + '.svg'), 'utf8');
   const variants = {
     small: fitGarment(source, [1, .98, .93, .90, .87, .91, .96, 1]),
     medium: source,
     large: fitGarment(source, [1, 1.02, 1.08, 1.12, 1.14, 1.10, 1.05, 1]),
-    thumbnail: source.replace('0 0 1024 1536', crop),
+    ...(crop ? { thumbnail: source.replace('0 0 1024 1536', crop) } : {}),
   };
   for (const [size, art] of Object.entries(variants)) {
     fs.writeFileSync(path.join(destination, `${garment}-${size}.svg`), art);

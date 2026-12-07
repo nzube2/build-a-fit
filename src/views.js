@@ -33,6 +33,22 @@ const home = `
 
 const wardrobeCategories = [...closetCategories, { id: 'hair', label: 'Hair' }];
 const wearablePieces = Object.entries(avatarAssets).filter(([, asset]) => asset.closetCategory);
+const accessoryFilters = {
+  earrings: 'Earrings',
+  necklace: 'Neck Pieces',
+  headwear: 'Headwear',
+  bangles: 'Bangles',
+  extra: 'Extra',
+};
+
+function accessoryType(piece) {
+  const type = String(piece.slot ?? piece.garment?.subcategory ?? '').toLowerCase();
+  if (/\b(earrings?|hoops?|studs?)\b/.test(type)) return 'earrings';
+  if (/\b(necklaces?|neck pieces?|chokers?|pendants?)\b/.test(type)) return 'necklace';
+  if (/\b(headwear|headbands?|hats?|caps?|hair clips?)\b/.test(type)) return 'headwear';
+  if (/\b(bangles?|bracelets?|cuffs?)\b/.test(type)) return 'bangles';
+  return 'extra';
+}
 
 const wardrobeCategoryDetails = {
   tops: { description: 'Tees and other tops', icon: 'M8 4 4 6 2 10l4 2 2-2v10h8V10l2 2 4-2-2-4-4-2a4 4 0 0 1-8 0Z' },
@@ -59,7 +75,9 @@ function wardrobePreview(builder, items, mode) {
       <span class="builder-category-tip" id="wardrobe-tip-${id}" role="tooltip"><strong>${label}</strong><span>${description} · ${count}</span></span>
     </div>`;
   }).join('');
-  const pieces = '<div id="wardrobe-pieces" class="wardrobe-pieces" aria-live="polite"></div>';
+  const pieces = `<div class="wardrobe-filters accessory-filters" data-accessory-filters role="group" aria-label="Accessory categories" hidden>
+    ${Object.entries(accessoryFilters).map(([id, label]) => `<button type="button" data-accessory-filter="${id}" aria-pressed="false" aria-controls="wardrobe-pieces">${label}</button>`).join('')}
+  </div><div id="wardrobe-pieces" class="wardrobe-pieces" aria-live="polite"></div>`;
   return `<section class="wardrobe${builder ? ' builder-wardrobe' : ''}" aria-labelledby="wardrobe-title">
     <h2 id="wardrobe-title">${builder ? 'Wardrobe preview' : 'Your wardrobe'}</h2>
     ${builder ? '<p>Try on clothes or switch hairstyles.</p>' : ''}
@@ -72,10 +90,11 @@ function wardrobePreview(builder, items, mode) {
     </div>` : `<div class="wardrobe-filters" role="group" aria-label="Closet categories">${categories}</div>${pieces}`}
   </section>`;
 }
-function renderClosetPieces(categoryId, builder, equipped = {}) {
-  return wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId).map(([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
+function renderClosetPieces(categoryId, builder, equipped = {}, accessoryFilter) {
+  return wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId &&
+    (categoryId !== 'accessories' || accessoryType(piece) === accessoryFilter)).map(([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
     ${builder
-      ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equipped[piece.category]?.[piece.slot] === id}"><img src="${piece.thumbnail}" alt=""></button>`
+      ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equippedPiece(equipped, piece) === id}"><img src="${piece.thumbnail}" alt=""></button>`
       : `<img src="${piece.thumbnail}" alt="${piece.name}">`}
     <a class="wardrobe-product-link" href="${piece.url}" target="_blank" rel="noopener noreferrer" aria-label="Shop the ${piece.name.toLowerCase()} at SHEIN" title="Open shopping link">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

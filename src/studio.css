@@ -151,6 +151,12 @@
   align-items: start;
 }
 .builder-category-content .wardrobe-pieces > article { min-width: 0; }
+.accessory-filters { margin: 0 0 12px; }
+.accessory-filters[hidden] { display: none; }
+.builder-category-content .wardrobe-pieces:not([data-wardrobe-category="bottoms"]) .wearable-piece :is(img, .wearable-thumbnail) {
+  height: 78px;
+}
+.builder-category-content .hair-options .character-svg { height: 68px; }
 .builder-category-content .hair-options button { overflow-wrap: anywhere; }
 .builder-category-content .wardrobe-pieces > p { grid-column: 1 / -1; }
 [data-wearable-preview] { background: #f7e9e6; border-radius: 8px; }

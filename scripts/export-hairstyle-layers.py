@@ -127,6 +127,12 @@ def clean_neck_outline():
             if any(source[x + outward * step, y][3] < 105 for step in range(1, 6)):
                 target[x, y] = (54, 31, 24, alpha)
     output.save(OUTPUT / 'head-edge.png')
+    from runpy import run_path
+    outline = run_path(str(Path(__file__).with_name('avatar-outline.py')))
+    tint = Image.open(APPROVED / 'head-skin.png').convert('RGBA')
+    refined, refined_tint = outline['refine_outline'](output, tint, outline['neck_outline_strength'])
+    refined.save(OUTPUT / 'head-outline.png')
+    refined_tint.save(OUTPUT / 'head-outline-skin.png')
     temples = ImageChops.lighter(
         matte([(434, 96), (455, 92), (451, 102), (447, 116), (446, 132), (443, 140), (432, 124)]),
         matte([(566, 93), (587, 95), (592, 123), (582, 140), (575, 131), (575, 115), (570, 103)]),
