@@ -1,22 +1,35 @@
 const main = document.querySelector('#view');
 const shell = document.querySelector('.shell');
 const navigation = document.querySelectorAll('nav a');
+const menuToggle = document.querySelector('.menu-toggle');
+const sidebar = menuToggle.closest('.sidebar');
+
+menuToggle.addEventListener('click', () => {
+  menuToggle.setAttribute('aria-expanded', String(menuToggle.getAttribute('aria-expanded') !== 'true'));
+});
+sidebar.addEventListener('click', event => {
+  if (event.target.closest('a')) menuToggle.setAttribute('aria-expanded', 'false');
+});
+sidebar.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || menuToggle.getAttribute('aria-expanded') !== 'true') return;
+  menuToggle.setAttribute('aria-expanded', 'false');
+  menuToggle.focus();
+});
 const extensionPanel = window.parent !== window && new URLSearchParams(location.search).get('surface') === 'extension';
 shell.classList.toggle('is-extension-panel', extensionPanel);
 let closetView = { mode: 'loading', items: [] };
 let watchingClosetAccount = false;
 let builderSelections = null;
+let builderCategoryOpen = false;
 let accessoryFilter = 'earrings';
 const closetWearableAssets = new Set();
-const garmentProcessors = new Map();
+const garmentStores = new Map();
 const closetVectorUrls = new Map();
 
-function closetGarmentProcessor() {
+function closetGarmentStore() {
   const scope = closetView.userId ?? 'guest';
-  if (!garmentProcessors.has(scope)) {
-    garmentProcessors.set(scope, createGarmentProcessor({ store: createGarmentAssetStore(scope) }));
-  }
-  return garmentProcessors.get(scope);
+  if (!garmentStores.has(scope)) garmentStores.set(scope, createGarmentAssetStore(scope));
+  return garmentStores.get(scope);
 }
 
 async function showGarmentSource(button) {
@@ -27,7 +40,7 @@ async function showGarmentSource(button) {
   }
   button.disabled = true;
   try {
-    const record = await closetGarmentProcessor().get(button.dataset.garmentSource);
+    const record = await closetGarmentStore().get(button.dataset.garmentSource);
     if (!record?.source.original) {
       result.textContent = 'No source photo is stored in this browser for this piece.';
       return;
@@ -89,19 +102,20 @@ function activeClosetCategory() {
 }
 
 function renderClosetStatus() {
-  const status = main.querySelector('[data-closet-status]');
-  if (!status) return;
-  status.textContent = {
+  const message = {
     loading: 'Checking your account…',
     local: 'Saved on this browser. Sign in to access your shared closet.',
     error: 'Could not load your shared closet. Reload the page to try again.',
   }[closetView.mode] ?? '';
-  if (closetView.mode === 'local') {
-    const link = document.createElement('a');
-    link.href = '#account';
-    link.className = 'text-link';
-    link.textContent = ' Account & backup';
-    status.append(link);
+  for (const status of main.querySelectorAll('[data-closet-status]')) {
+    status.textContent = message;
+    if (closetView.mode === 'local') {
+      const link = document.createElement('a');
+      link.href = '#account';
+      link.className = 'text-link';
+      link.textContent = ' Account & backup';
+      status.append(link);
+    }
   }
   for (const button of main.querySelectorAll('[data-closet-move] button, [data-closet-delete] button')) {
     button.disabled = ['loading', 'error'].includes(closetView.mode);
@@ -109,9 +123,10 @@ function renderClosetStatus() {
 }
 
 async function loadCloset() {
+  const wasLoading = closetView.mode === 'loading';
   const view = { mode: 'loading', items: [] };
   closetView = view;
-  render(false, activeClosetCategory());
+  if (!wasLoading) render(false, activeClosetCategory());
   try {
     const client = await getAccountClient();
     if (client && !watchingClosetAccount) {
@@ -135,9 +150,9 @@ async function loadCloset() {
       view.mode = 'local';
     }
     view.vectors = new Map();
-    const processor = closetView === view ? closetGarmentProcessor() : null;
-    if (processor) await Promise.all(view.items.filter(item => item.garment?.vectorFit).map(async ({ garment }) => {
-      const record = await processor.get(garment.assetId).catch(() => null);
+    const garmentStore = closetView === view ? closetGarmentStore() : null;
+    if (garmentStore) await Promise.all(view.items.filter(item => item.garment?.vectorFit).map(async ({ garment }) => {
+      const record = await garmentStore.get(garment.assetId).catch(() => null);
       if (record) view.vectors.set(garment.assetId, record);
     }));
   } catch {
@@ -217,6 +232,7 @@ function selectClosetCategory(categoryId) {
   }
   const heading = main.querySelector('[data-builder-category-heading]');
   if (heading) heading.textContent = wardrobeCategories.find(category => category.id === categoryId)?.label ?? '';
+  heading?.closest('.builder-wardrobe-layout').classList.toggle('show-category-pieces', builderCategoryOpen);
   pieces.classList.toggle('is-hair', categoryId === 'hair');
   pieces.dataset.wardrobeCategory = categoryId;
   const accessoryGroup = main.querySelector('[data-accessory-filters]');
@@ -284,13 +300,37 @@ main.addEventListener('click', event => {
     return;
   }
   const { category, skin } = button.dataset;
-  if (category) selectClosetCategory(category);
+  if (button.hasAttribute('data-builder-categories-back')) {
+    builderCategoryOpen = false;
+    const rail = button.closest('.builder-wardrobe-layout');
+    rail.classList.remove('show-category-pieces');
+    rail.querySelector('[data-category][aria-pressed="true"]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (category) {
+    const layout = button.closest('.builder-wardrobe-layout');
+    if (layout) builderCategoryOpen = true;
+    selectClosetCategory(category);
+    const back = layout?.querySelector('[data-builder-categories-back]');
+    if (back?.getClientRects().length) back.focus({ preventScroll: true });
+  }
   const selectedAccessory = button.dataset.accessoryFilter;
   if (Object.hasOwn(accessoryFilters, selectedAccessory)) {
     accessoryFilter = selectedAccessory;
     selectClosetCategory('accessories');
   }
   const { hairStyle, hairColour } = button.dataset;
+  if (button.dataset.hairSection) {
+    const wardrobe = button.closest('.hair-wardrobe');
+    for (const option of wardrobe.querySelectorAll('[data-hair-section]')) {
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+    for (const panel of wardrobe.querySelectorAll('[data-hair-panel]')) {
+      panel.hidden = panel.dataset.hairPanel !== button.dataset.hairSection;
+    }
+    if (button.dataset.hairSection === 'styles') updateHairControls(wardrobeAvatar());
+    return;
+  }
   if (hairStyle || hairColour || button.hasAttribute('data-hair-reset')) {
     const look = wardrobeAvatar();
     studio.wardrobe = button.hasAttribute('data-hair-reset') ? null : normalizeWardrobeHair({
@@ -448,6 +488,8 @@ main.addEventListener('submit', async event => {
 });
 
 window.addEventListener('hashchange', () => {
+  menuToggle.setAttribute('aria-expanded', 'false');
+  builderCategoryOpen = false;
   closetView = { mode: 'loading', items: [] };
   render(true);
   openClosetRoute();
@@ -478,6 +520,9 @@ function updateHairControls(look) {
   for (const button of main.querySelectorAll('[data-hair-style]')) {
     const hair = button.dataset.hairStyle;
     button.setAttribute('aria-pressed', String(hair === look.hair));
+    const tileAppearance = `${look.skin}:${look.colour}`;
+    if (button.dataset.previewAppearance === tileAppearance || button.closest('[hidden]')) continue;
     renderAvatar(button.firstElementChild, { ...look, hair }, { frame: 'face', id: 'hair-tile-' + hair });
+    button.dataset.previewAppearance = tileAppearance;
   }
 }

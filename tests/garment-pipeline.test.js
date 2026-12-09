@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const context = vm.createContext({ URL, TextEncoder, Blob, crypto });
-for (const file of ['closet', 'hair', 'avatar-state', 'wearable-preview', 'garment-images', 'garment-vector', 'garment-pipeline']) {
+for (const file of ['closet', 'hair', 'hair-sprite-bounds', 'avatar-state', 'wearable-preview', 'garment-images', 'garment-vector', 'garment-pipeline']) {
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', file + '.js'), 'utf8');
   vm.runInContext(source, context, { filename: file + '.js' });
 }

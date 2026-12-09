@@ -1,0 +1,42 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("./BarlowCondensed-ExtraBoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  color: #33192a;
+  background: #fff3e7;
+  font: 100%/1.55 "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+main { width: min(100% - 2rem, 69rem); margin-inline: auto; padding-block: clamp(1.5rem, 5vw, 4rem); }
+.brand { margin-bottom: clamp(1.5rem, 5vw, 4rem); font: bold 2rem/1 Georgia, serif; letter-spacing: -.075em; }
+.brand span, h1 em { color: #a23362; }
+section { display: grid; grid-template-columns: 1fr 1fr; align-items: center; border: 1px solid #9b5975; border-radius: 28px 6px 28px 6px; background: #f9e3e9; }
+.intro, form { padding: clamp(1.5rem, 5vw, 4rem); }
+.intro { display: grid; grid-template-columns: minmax(0, max-content); }
+form { padding-inline-start: clamp(1.5rem, 3vw, 2.5rem); }
+h1 { font: italic 800 clamp(5rem, 12vw, 10rem)/.8 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: -.035em; }
+.intro p { margin-top: 40px; contain: inline-size; }
+form { align-self: stretch; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid #9b5975; border-radius: 0 5px 27px 0; background: #fffaf4; }
+h2 { font: bold clamp(1.65rem, 3vw, 2.5rem)/1.1 Georgia, serif; margin-bottom: .5rem; }
+label { margin-top: 1.5rem; font-weight: 600; }
+input, button { min-height: 48px; margin-top: .5rem; border-radius: 8px; padding: .65rem .85rem; font: inherit; }
+input { width: 100%; color: inherit; background: white; border: 1px solid #9b5975; }
+button { background: #762e49; color: #fff; border: 1px solid transparent; font-weight: 700; cursor: pointer; }
+button:hover:enabled { background: #572136; }
+button:disabled { opacity: .7; cursor: default; }
+:focus-visible { outline: 2px solid #762e49; outline-offset: 3px; }
+.status:not(:empty) { margin-top: .65rem; }
+
+@media (max-width: 690px) {
+  section { grid-template-columns: 1fr; }
+  .intro { padding-bottom: 1rem; }
+  form { padding-top: 1rem; padding-inline: clamp(1.5rem, 5vw, 4rem); border-left: 0; border-top: 1px solid #9b5975; border-radius: 0 0 27px 5px; }
+}

@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const context = vm.createContext({ URL });
-for (const file of ['closet.js', 'hair.js', 'avatar-state.js', 'wearable-preview.js', 'avatar.js']) {
+for (const file of ['closet.js', 'hair.js', 'hair-sprite-bounds.js', 'avatar-state.js', 'wearable-preview.js', 'avatar.js']) {
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8');
   vm.runInContext(source, context, { filename: file });
 }
@@ -61,9 +61,9 @@ test('shopping links create a validated fit that uses the matching avatar layer'
   assert.equal(result.spec.template, 'suede-aviator-jacket');
   assert.equal(result.spec.colour, '#52758e');
   assert.equal(result.unsupported, null);
-  assert.match(result.layers.outerwear, /suede-aviator-painted-medium\.png/);
+  assert.match(result.layers.outerwear, /suede-aviator-painted-medium\.webp/);
   assert.match(result.layers.outerwear, /filter="url\(#test-wearable-outerwear\)"/);
-  assert.match(result.layers.clothing, /mint-tank-medium\.png/);
+  assert.match(result.layers.clothing, /mint-tank-medium\.webp/);
 });
 
 test('assetless body sizes and sample wardrobe products are rejected', () => {
@@ -113,7 +113,7 @@ test('buzz cut, curls and ponytail recolour temple hair without tinting scalp', 
     const base = avatarLayerMarkup(normalizeAvatar({ hair, skin: 'Sand' }), 'test');
     const tinted = avatarLayerMarkup(normalizeAvatar({ hair, skin: 'Sand', colour: 'Honey' }), 'test');
     assert.match(tinted['hair-front'], /filter="url\(#test-hair-tint\)"/);
-    assert.match(tinted['hair-front'], /temple-hair\.png[^>]+hair-tint/);
+    assert.match(tinted['hair-front'], /temple-hair\.webp[^>]+hair-tint/);
     assert.doesNotMatch(base['hair-front'], /temple-hair/);
     if (base['hair-back']) assert.match(tinted['hair-back'], /filter="url\(#test-hair-tint\)"/);
     assert.match(tinted['hair-colour'], /type="table"/);
@@ -186,7 +186,7 @@ test('the aviator jacket layers independently of the tank, jeans and bag', () =>
     const before = avatarLayerMarkup(outfit, 'test');
     const dressed = setAvatarSlot(outfit, 'clothing', 'outerwear', 'suede-aviator-jacket');
     const after = avatarLayerMarkup(dressed, 'test');
-    assert.match(after.outerwear, new RegExp(`suede-aviator-painted-${fit}\\.png`));
+    assert.match(after.outerwear, new RegExp(`suede-aviator-painted-${fit}\\.webp`));
     for (const layer of ['clothing', 'accessories', 'hair-front', 'body']) assert.equal(after[layer], before[layer]);
     assert.deepEqual(setAvatarSlot(dressed, 'clothing', 'outerwear', null), outfit);
   }

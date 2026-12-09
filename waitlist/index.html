@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff3e7">
+  <meta name="description" content="Join the Build a Fit waitlist for launch updates.">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./signup.js" defer></script>
+  <title>Join the Waitlist | Build a Fit</title>
+</head>
+<body>
+  <main>
+    <header class="brand" aria-label="Build a Fit">build<span>a</span>fit<span>.</span></header>
+    <section aria-labelledby="headline">
+      <div class="intro">
+        <h1 id="headline">Build<br>your <em>fit.</em></h1>
+        <p>A personal styling studio to try on pieces, put outfits together, and save the looks you love.</p>
+      </div>
+      <form id="signup" aria-labelledby="join-title" aria-describedby="join-description">
+        <h2 id="join-title">Join the waitlist</h2>
+        <p id="join-description">Get an email when Build a Fit launches.</p>
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+        <button type="submit" disabled>Join the waitlist</button>
+        <p class="status" role="status" aria-atomic="true"></p>
+        <noscript><p>Enable JavaScript to join the waitlist.</p></noscript>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

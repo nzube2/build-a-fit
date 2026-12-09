@@ -34,19 +34,19 @@ const avatarAssets = {
   'black-patent-heels-rear': {
     src: dressUpAvatarPath + 'black-patent-heels-rear.png', x: 299, y: 1412, width: 427, height: 124,
   },
-  'studio-body': { category: 'body', layer: 'body', bodySizes: ['M'], skinAsset: 'studio-skin', src: dressUpAvatarPath + 'relaxed-base-medium.png?v=2' },
-  'studio-body-small': { category: 'body', layer: 'body', bodySizes: ['S'], skinAsset: 'studio-skin-small', src: dressUpAvatarPath + 'relaxed-base-small.png?v=2' },
-  'studio-body-large': { category: 'body', layer: 'body', bodySizes: ['L'], skinAsset: 'studio-skin-large', src: dressUpAvatarPath + 'relaxed-base-large.png?v=2' },
-  'studio-skin-small': { category: 'skin', layer: 'body-skin', src: dressUpAvatarPath + 'relaxed-base-skin-small.png?v=2' },
-  'studio-skin-large': { category: 'skin', layer: 'body-skin', src: dressUpAvatarPath + 'relaxed-base-skin-large.png?v=2' },
-  'studio-face': { category: 'face', layer: 'face', src: hairstylePath + 'head-outline.png' },
-  'temple-hair': { src: hairstylePath + 'temple-hair.png' },
-  'studio-face-skin': { category: 'skin', layer: 'face-skin', src: hairstylePath + 'head-outline-skin.png' },
-  'studio-skin': { category: 'skin', layer: 'skin', src: dressUpAvatarPath + 'relaxed-base-skin-medium.png?v=2' },
+  'studio-body': { category: 'body', layer: 'body', bodySizes: ['M'], skinAsset: 'studio-skin', src: dressUpAvatarPath + 'relaxed-base-medium.webp' },
+  'studio-body-small': { category: 'body', layer: 'body', bodySizes: ['S'], skinAsset: 'studio-skin-small', src: dressUpAvatarPath + 'relaxed-base-small.webp' },
+  'studio-body-large': { category: 'body', layer: 'body', bodySizes: ['L'], skinAsset: 'studio-skin-large', src: dressUpAvatarPath + 'relaxed-base-large.webp' },
+  'studio-skin-small': { category: 'skin', layer: 'body-skin', src: dressUpAvatarPath + 'relaxed-base-skin-small.webp' },
+  'studio-skin-large': { category: 'skin', layer: 'body-skin', src: dressUpAvatarPath + 'relaxed-base-skin-large.webp' },
+  'studio-face': { category: 'face', layer: 'face', src: hairstylePath + 'head-outline.webp' },
+  'temple-hair': { ...hairSpriteBounds['temple-hair'], src: hairstylePath + 'temple-hair.webp' },
+  'studio-face-skin': { category: 'skin', layer: 'face-skin', src: hairstylePath + 'head-outline-skin.webp' },
+  'studio-skin': { category: 'skin', layer: 'skin', src: dressUpAvatarPath + 'relaxed-base-skin-medium.webp' },
   'mint-scoop-tank': { category: 'clothing', slot: 'top', layer: 'clothing', bodySizes: ['S', 'M', 'L'],
     closetCategory: 'tops',
     sprites: { S: 'mint-tank-small', M: 'mint-tank-medium', L: 'mint-tank-large' },
-    thumbnail: dressUpAvatarPath + 'mint-tank-thumbnail.png?v=3',
+    thumbnail: dressUpAvatarPath + 'mint-tank-thumbnail.webp',
     name: 'Mint scoop-neck tank', url: 'https://www.shein.com/Spring-Summer-Sexy-Minimalist-Hot-Girl-Solid-Color-Low-Neck-Slim-Fit-Everyday-Commute-Date-Workout-Party-Music-Festival-Women-s-Tank-Top-Skin-Friendly-Stretchy-p-469801546.html?imgRatio=3-4&main_attr=27_284275613' },
   'dark-wash-jeans': { category: 'clothing', slot: 'bottom', layer: 'clothing', bodySizes: ['S', 'M', 'L'],
     closetCategory: 'bottoms',
@@ -63,7 +63,7 @@ const avatarAssets = {
   'suede-aviator-jacket': { category: 'clothing', slot: 'outerwear', layer: 'outerwear', bodySizes: ['S', 'M', 'L'],
     closetCategory: 'outerwear',
     sprites: { S: 'suede-aviator-jacket-small', M: 'suede-aviator-jacket-medium', L: 'suede-aviator-jacket-large' },
-    thumbnail: dressUpAvatarPath + 'suede-aviator-painted-thumbnail.png',
+    thumbnail: dressUpAvatarPath + 'suede-aviator-painted-thumbnail.webp',
     name: 'Brown faux-suede aviator jacket',
     url: 'https://www.shein.com/HLPHA-Women-s-Elegant-Solid-Color-Faux-Suede-Aviator-Jacket-Lightweight-Basic-Casual-Autumn-School-Commute-Outerwear-p-156638020.html?imgRatio=3-4' },
 };
@@ -74,14 +74,14 @@ for (const size of ['small', 'medium', 'large']) {
     rear: 'burgundy-dress-rear-' + size,
   };
   avatarAssets['burgundy-dress-rear-' + size] = { src: dressUpAvatarPath + `burgundy-pinstripe-dress-rear-${size}.svg?v=5` };
-  avatarAssets['mint-tank-' + size] = { src: dressUpAvatarPath + `mint-tank-${size}.png?v=3` };
+  avatarAssets['mint-tank-' + size] = { src: dressUpAvatarPath + `mint-tank-${size}.webp` };
   avatarAssets['dark-wash-jeans-' + size] = { src: dressUpAvatarPath + `dark-wash-jeans-${size}.svg` };
-  avatarAssets['suede-aviator-jacket-' + size] = { src: dressUpAvatarPath + `suede-aviator-painted-${size}.png?v=7` };
+  avatarAssets['suede-aviator-jacket-' + size] = { src: dressUpAvatarPath + `suede-aviator-painted-${size}.webp` };
   avatarAssets['shared-body-' + size] = {
-    src: dressUpAvatarPath + `shared-body-${size}.png?v=7`,
+    src: dressUpAvatarPath + `shared-body-${size}.webp`,
     skinAsset: 'shared-body-skin-' + size,
   };
-  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.png?v=7` };
+  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.webp` };
 }
 
 for (const [size, x] of [['small', 661], ['medium', 690], ['large', 721]]) {
@@ -95,8 +95,10 @@ const avatarHairAssets = Object.fromEntries(Object.keys(wardrobeHair).map(id => 
   const back = ['original', 'buzz'].includes(id) ? null : id + '-back';
   const roots = ['original', 'curls', 'straight', 'bob', 'braids'].includes(id) ? id + '-roots' : null;
   for (const [asset, layer] of [[front, 'hair-front'], [back, 'hair-back'], [roots, 'hair-roots']]) {
-    if (asset) avatarAssets[asset] = { category: 'hair', layer, src: hairstylePath + asset + '.png' +
-      (['ponytail-front', 'curls-front'].includes(asset) ? '?v=2' : '') };
+    if (asset) avatarAssets[asset] = {
+      category: 'hair', layer, ...hairSpriteBounds[asset],
+      src: hairstylePath + asset + (asset === 'buzz-front' ? '.webp?v=2' : '.webp'),
+    };
   }
   return [id, { id, category: 'hair', front, back, roots, colours: Object.keys(hairColours) }];
 }));

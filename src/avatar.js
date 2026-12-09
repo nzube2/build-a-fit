@@ -35,10 +35,15 @@ function avatarLayerMarkup(state, id) {
   const rearDress = avatarAssets[avatarAssets[dress]?.sprites?.[state.bodySize]]?.rear;
   const necklineBase = avatarAssets[dress]?.necklineBase;
   const hairstyle = avatarHairAssets[state.hair];
-  const { earrings, ...accessories } = state.accessories;
-  const bag = avatarAssets[accessories.bag];
+  const { earrings, bag: bagId, ...accessories } = state.accessories;
+  const bag = avatarAssets[bagId];
   const rearShoe = avatarAssets[state.shoes]?.rear;
   const bagPlacement = bag?.sprites ? avatarAssets[bag.sprites[state.bodySize]] : null;
+  const gripX = bagPlacement ? bagPlacement.x + 45 : 0;
+  const bagArt = selected({ bag: bagId });
+  const gripArt = bagPlacement
+    ? avatarImage(bodyAsset) + (channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '')
+    : '';
   const hairFilter = state.colour === 'Natural' ? '' : `filter="url(#${id}-hair-tint)"`;
   const tintedTemples = hairFilter && ['buzz', 'curls', 'ponytail'].includes(state.hair)
     ? avatarImage('temple-hair', hairFilter) : '';
@@ -57,7 +62,9 @@ function avatarLayerMarkup(state, id) {
           return `<feFunc${channel} type="linear" slope="${slope}" intercept="${intercept}"/>`;
         }).join('')}</feComponentTransfer></filter>` : ''}
       ${bagPlacement ? `<clipPath id="${id}-bag-grip">
-        <rect x="${bagPlacement.x + 45}" y="804" width="115" height="78"/>
+        <rect x="${gripX}" y="804" width="115" height="78"/>
+      </clipPath><clipPath id="${id}-mobile-bag-grip">
+        <rect x="${avatarCanvas.width - gripX - 115}" y="804" width="115" height="78"/>
       </clipPath>` : ''}
     </defs>`,
     'hair-back': hairstyle.back ? avatarImage(hairstyle.back, hairFilter) : '',
@@ -73,9 +80,12 @@ function avatarLayerMarkup(state, id) {
     clothing: selected({ bottom, top, dress }),
     outerwear: selected({ outerwear }),
     shoes: state.shoes ? avatarImage(state.shoes) : '',
-    accessories: selected(accessories) + (bagPlacement ? `<g clip-path="url(#${id}-bag-grip)">
-      ${avatarImage(bodyAsset)}${channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : ''}
-    </g>` : ''),
+    accessories: selected(accessories) + (bagPlacement ? `
+      <g class="avatar-bag-desktop">${bagArt}<g clip-path="url(#${id}-bag-grip)">${gripArt}</g></g>
+      <g class="avatar-bag-mobile">
+        <g transform="translate(${avatarCanvas.width} 0) scale(-1 1)">${bagArt}</g>
+        <g clip-path="url(#${id}-mobile-bag-grip)">${gripArt}</g>
+      </g>` : bagArt),
     'hair-roots': hairstyle.roots ? avatarImage(hairstyle.roots, toneFilter) : '',
     'hair-front': tintedTemples + avatarImage(hairstyle.front, hairFilter),
     earrings: selected({ earrings }),

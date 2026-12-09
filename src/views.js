@@ -6,13 +6,15 @@ const avatarPreview = `
 `;
 
 const home = `
-  <section class="hero" aria-labelledby="welcome">
+  <p class="home-intro">Try a new combo, save the looks you love, and shop when you’re ready.</p>
+  <section class="hero" aria-label="Your studio avatar">
     <div class="hero-copy">
-      <h1 id="welcome">Build<br>your <em>fit.</em></h1>
+      <h1>Build<br>your <em>fit.</em></h1>
       <p>Try a new combo, save the looks you love, and shop when you’re ready.</p>
       <a class="button" href="#builder">Create an Outfit</a>
     </div>
     ${avatarPreview}
+    <div class="home-avatar-actions"><a class="button" href="#builder">Create an Outfit</a></div>
   </section>
   <section class="outfits" aria-labelledby="saved">
     <div class="section-heading">
@@ -34,11 +36,11 @@ const home = `
 const wardrobeCategories = [...closetCategories, { id: 'hair', label: 'Hair' }];
 const wearablePieces = Object.entries(avatarAssets).filter(([, asset]) => asset.closetCategory);
 const accessoryFilters = {
-  earrings: 'Earrings',
-  necklace: 'Neck Pieces',
-  headwear: 'Headwear',
-  bangles: 'Bangles',
-  extra: 'Extra',
+  earrings: { label: 'Earrings', description: 'Studs, hoops and drops', icon: 'M7 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM7 6v4m10-4v4M7 10c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Zm10 0c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Z' },
+  necklace: { label: 'Neck Pieces', description: 'Necklaces, chokers and pendants', icon: 'M4 4c0 7 4 11 8 11s8-4 8-11M12 15l-3 3 3 4 3-4-3-3Z' },
+  headwear: { label: 'Headwear', description: 'Hats, headbands and hair clips', icon: 'M2 16h20v3H2zM5 16l2-9 5 1 5-1 2 9M6 13h12' },
+  bangles: { label: 'Bangles', description: 'Bangles, bracelets and cuffs', icon: 'M21 10c0 3-4 6-9 6S3 13 3 10s4-6 9-6 9 3 9 6ZM3 10v4c0 3 4 6 9 6s9-3 9-6v-4' },
+  extra: { label: 'Extra', description: 'Rings, brooches and other accessories', icon: 'M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8L10 3Zm8 11v6m-3-3h6' },
 };
 
 function accessoryType(piece) {
@@ -71,22 +73,34 @@ function wardrobePreview(builder, items, mode) {
     return `<div class="builder-category">
       <button ${control} aria-label="${label}" aria-describedby="wardrobe-tip-${id}">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>
+        <span class="builder-category-label" aria-hidden="true">${label}</span>
       </button>
       <span class="builder-category-tip" id="wardrobe-tip-${id}" role="tooltip"><strong>${label}</strong><span>${description} · ${count}</span></span>
     </div>`;
   }).join('');
   const pieces = `<div class="wardrobe-filters accessory-filters" data-accessory-filters role="group" aria-label="Accessory categories" hidden>
-    ${Object.entries(accessoryFilters).map(([id, label]) => `<button type="button" data-accessory-filter="${id}" aria-pressed="false" aria-controls="wardrobe-pieces">${label}</button>`).join('')}
+    ${Object.entries(accessoryFilters).map(([id, { label, description, icon }]) => `<div class="accessory-filter">
+      <button type="button" data-accessory-filter="${id}" aria-pressed="false" aria-label="${label}"
+        aria-controls="wardrobe-pieces" aria-describedby="accessory-tip-${id}">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}"/></svg>
+      </button>
+      <span class="builder-category-tip" id="accessory-tip-${id}" role="tooltip"><strong>${label}</strong><span>${description}</span></span>
+    </div>`).join('')}
   </div><div id="wardrobe-pieces" class="wardrobe-pieces" aria-live="polite"></div>`;
   return `<section class="wardrobe${builder ? ' builder-wardrobe' : ''}" aria-labelledby="wardrobe-title">
     <h2 id="wardrobe-title">${builder ? 'Wardrobe preview' : 'Your wardrobe'}</h2>
     ${builder ? '<p>Try on clothes or switch hairstyles.</p>' : ''}
     ${!builder && mode === 'cloud' && readCloset().some(piece => !items.some(saved => saved.id === piece.id))
       ? '<form data-closet-import><button class="button secondary" type="submit">Bring in pieces from this browser</button></form>' : ''}
-    <p role="status" data-closet-status></p>
+    <p role="status" data-closet-status${builder ? ' class="builder-status-desktop"' : ''}></p>
     ${builder ? `<div class="builder-wardrobe-layout">
       <div class="wardrobe-filters builder-category-rail" role="group" aria-label="Wardrobe categories">${categories}</div>
-      <div class="builder-category-content"><h3 data-builder-category-heading>Tops</h3>${pieces}</div>
+      <div class="builder-category-content">
+        <button class="builder-categories-back" type="button" data-builder-categories-back aria-label="Back to wardrobe categories">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+        </button>
+        <h3 data-builder-category-heading>Tops</h3>${pieces}
+      </div>
     </div>` : `<div class="wardrobe-filters" role="group" aria-label="Closet categories">${categories}</div>${pieces}`}
   </section>`;
 }
@@ -94,7 +108,7 @@ function renderClosetPieces(categoryId, builder, equipped = {}, accessoryFilter)
   return wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId &&
     (categoryId !== 'accessories' || accessoryType(piece) === accessoryFilter)).map(([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
     ${builder
-      ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equippedPiece(equipped, piece) === id}"><img src="${piece.thumbnail}" alt=""></button>`
+      ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equippedPiece(equipped, piece) === id}"><img src="${piece.thumbnail}" alt="" loading="lazy" decoding="async"></button>`
       : `<img src="${piece.thumbnail}" alt="${piece.name}">`}
     <a class="wardrobe-product-link" href="${piece.url}" target="_blank" rel="noopener noreferrer" aria-label="Shop the ${piece.name.toLowerCase()} at SHEIN" title="Open shopping link">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -188,7 +202,8 @@ const views = {
     <div class="page-heading"><h1>My Closet</h1></div>
   ` },
   builder: { title: 'Outfit Builder', content: `
-    <div class="page-heading"><h1>Outfit Builder</h1><p>Browse the wardrobe and try hairstyles on your avatar.</p></div>
+    <div class="page-heading builder-heading"><h1>Outfit Builder</h1><p>Browse the wardrobe and try hairstyles on your avatar.</p></div>
+    <p class="builder-status-mobile" role="status" data-closet-status></p>
     <div class="builder-stage">${avatarPreview}</div>
   ` },
   canvas: { title: 'Canvas', content: placeholder('Canvas', 'Your saved outfits will live here. You’ll be able to revisit each look and open retailer links for its pieces.') },
@@ -196,17 +211,19 @@ const views = {
 };
 
 function hairWardrobe(look = wardrobeAvatar()) {
-  return `<section class="hair-wardrobe" aria-labelledby="hair-heading">
-    <div class="hair-heading-row">
-      <h3 id="hair-heading">Hairstyles</h3>
-      <div class="hair-colour-palette" role="group" aria-label="Hair colour">
-        ${Object.entries(hairColours).map(([colour, [swatch]]) => `<button type="button" data-hair-colour="${colour}"
-          aria-label="${colour}" title="${colour}" aria-pressed="${colour === look.colour}">
-          <span style="--swatch: ${swatch}" aria-hidden="true"></span>
-        </button>`).join('')}
-      </div>
+  return `<section class="hair-wardrobe" aria-label="Hair">
+    <h3 class="hair-heading-desktop">Hairstyles</h3>
+    <div class="wardrobe-filters hair-controls" role="group" aria-label="Hair options">
+      <button type="button" data-hair-section="styles" aria-controls="hair-styles" aria-pressed="true">Hairstyles</button>
+      <button type="button" data-hair-section="colour" aria-controls="hair-colour" aria-pressed="false">Colour</button>
     </div>
-    <div class="hair-options" role="group" aria-labelledby="hair-heading">
+    <div class="hair-colour-palette" id="hair-colour" data-hair-panel="colour" role="group" aria-label="Hair colour" hidden>
+      ${Object.entries(hairColours).map(([colour, [swatch]]) => `<button type="button" data-hair-colour="${colour}"
+        aria-label="${colour}" title="${colour}" aria-pressed="${colour === look.colour}">
+        <span class="hair-swatch" style="--swatch: ${swatch}" aria-hidden="true"></span><span class="hair-colour-label" aria-hidden="true">${colour}</span>
+      </button>`).join('')}
+    </div>
+    <div class="hair-options" id="hair-styles" data-hair-panel="styles" role="group" aria-label="Hairstyles">
       ${Object.entries(wardrobeHair).map(([id, label]) => `<button type="button" data-hair-style="${id}" aria-pressed="${id === look.hair}">
         <span aria-hidden="true"></span>${label}
       </button>`).join('')}

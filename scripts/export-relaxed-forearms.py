@@ -58,5 +58,5 @@ if __name__ == '__main__':
         tint = Image.open(ART / f'skin{suffix}.png').convert('RGBA')
         relaxed, relaxed_skin = relaxed_pair(body, tint)
         relaxed, relaxed_skin = outline['refine_outline'](relaxed, relaxed_skin, outline['body_outline_strength'])
-        relaxed.save(OUTPUT / f'relaxed-base-{size}.png', optimize=True)
-        relaxed_skin.save(OUTPUT / f'relaxed-base-skin-{size}.png', optimize=True)
+        relaxed.save(OUTPUT / f'relaxed-base-{size}.webp', lossless=True, method=6, exact=True)
+        relaxed_skin.save(OUTPUT / f'relaxed-base-skin-{size}.webp', lossless=True, method=6, exact=True)
