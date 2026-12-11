@@ -14,6 +14,25 @@ const { normalizeAvatar, setAvatarSlot, avatarLayerMarkup } = vm.runInContext(
   '({ normalizeAvatar, setAvatarSlot, avatarLayerMarkup })', context,
 );
 
+test('wave hairstyles select fitted front and back layers without changing the avatar or outfit', () => {
+  for (const [bodySize, suffix] of [['S', '-small'], ['M', ''], ['L', '-large']]) {
+    const value = { bodySize, skin: 'Sand', clothing: { top: 'mint-scoop-tank' } };
+    const base = avatarLayerMarkup(normalizeAvatar(value), 'test');
+    for (const hair of ['deep-wave', 'bouncy-unit']) {
+      const natural = avatarLayerMarkup(normalizeAvatar({ ...value, hair }), 'test');
+      const copper = avatarLayerMarkup(normalizeAvatar({ ...value, hair, colour: 'Copper' }), 'test');
+      for (const layer of ['face', 'face-skin', 'body', 'body-skin', 'clothing']) {
+        assert.equal(natural[layer], base[layer]);
+        assert.equal(copper[layer], base[layer]);
+      }
+      for (const side of ['front', 'back']) {
+        assert.ok(natural['hair-' + side].includes(`${hair}-${side}${suffix}.webp`));
+        assert.equal(copper['hair-' + side].replace('filter="url(#test-hair-tint)"', ''), natural['hair-' + side]);
+      }
+    }
+  }
+});
+
 test('curated heels equip on every body size alongside jeans and can be removed', () => {
   for (const bodySize of ['S', 'M', 'L']) {
     const base = normalizeAvatar({ bodySize, clothing: { bottom: 'dark-wash-jeans' } });

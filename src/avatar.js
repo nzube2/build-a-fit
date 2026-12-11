@@ -35,6 +35,7 @@ function avatarLayerMarkup(state, id) {
   const rearDress = avatarAssets[avatarAssets[dress]?.sprites?.[state.bodySize]]?.rear;
   const necklineBase = avatarAssets[dress]?.necklineBase;
   const hairstyle = avatarHairAssets[state.hair];
+  const hairLayer = (asset, filter) => avatarImage(avatarAssets[asset].sprites?.[state.bodySize] ?? asset, filter);
   const { earrings, bag: bagId, ...accessories } = state.accessories;
   const bag = avatarAssets[bagId];
   const rearShoe = avatarAssets[state.shoes]?.rear;
@@ -67,7 +68,7 @@ function avatarLayerMarkup(state, id) {
         <rect x="${avatarCanvas.width - gripX - 115}" y="804" width="115" height="78"/>
       </clipPath>` : ''}
     </defs>`,
-    'hair-back': hairstyle.back ? avatarImage(hairstyle.back, hairFilter) : '',
+    'hair-back': hairstyle.back ? hairLayer(hairstyle.back, hairFilter) : '',
     'dress-rear': rearDress ? avatarImage(rearDress) : '',
     'shoes-rear': rearShoe ? avatarImage(rearShoe) : '',
     body: avatarImage(bodyAsset),
@@ -87,7 +88,7 @@ function avatarLayerMarkup(state, id) {
         <g clip-path="url(#${id}-mobile-bag-grip)">${gripArt}</g>
       </g>` : bagArt),
     'hair-roots': hairstyle.roots ? avatarImage(hairstyle.roots, toneFilter) : '',
-    'hair-front': tintedTemples + avatarImage(hairstyle.front, hairFilter),
+    'hair-front': tintedTemples + hairLayer(hairstyle.front, hairFilter),
     earrings: selected({ earrings }),
     'hair-colour': state.colour === 'Natural' ? '' : `<defs><filter id="${id}-hair-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0"/>
@@ -115,7 +116,9 @@ function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) 
     </svg>`;
   }
   const svg = container.firstElementChild;
-  svg.setAttribute('viewBox', frame === 'face' ? avatarCanvas.faceBox : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`);
+  svg.setAttribute('viewBox', frame === 'face'
+    ? avatarCanvas.faceBox
+    : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`);
   svg.setAttribute('aria-label', `Build a Fit avatar with ${state.skin} skin tone and ${wardrobeHair[state.hair].toLowerCase()}`);
   for (const group of svg.children) {
     const layer = group.dataset.avatarLayer;

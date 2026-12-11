@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APPROVED = ROOT / 'assets/avatar-approved'
 OUTPUT = ROOT / 'assets/avatar-hair'
 STYLES = ('original', 'buzz', 'curls', 'straight', 'bob', 'ponytail', 'braids')
+WAVE_STYLES = ('deep-wave', 'bouncy-unit')
 SIZE = (1024, 1536)
 
 # Tight contours around the actual strands of the existing approved hair sprites.
@@ -175,6 +176,8 @@ def export_runtime_sprites():
     names = ['temple-hair'] + [
         f'{style}-{kind}' for style in STYLES for kind in ('front', 'back', 'roots')
     ]
+    names.extend(f'{style}-{kind}{size}' for style in WAVE_STYLES for kind in ('front', 'back')
+                 for size in ('', '-small', '-large'))
     for name in names:
         source = OUTPUT / f'{name}.png'
         if not source.exists():

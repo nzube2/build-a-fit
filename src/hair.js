@@ -10,4 +10,5 @@ const hairColours = {
 const wardrobeHair = {
   original: 'Original twists', buzz: 'Buzz cut', curls: 'Curly centre part',
   straight: 'Long straight', bob: 'Bob', ponytail: 'Ponytail', braids: 'Knotless braids',
+  'deep-wave': '32-Inch Long Deep Wave', 'bouncy-unit': 'Bouncy Unit',
 };

@@ -99,6 +99,17 @@ const avatarHairAssets = Object.fromEntries(Object.keys(wardrobeHair).map(id => 
       category: 'hair', layer, ...hairSpriteBounds[asset],
       src: hairstylePath + asset + (asset === 'buzz-front' ? '.webp?v=2' : '.webp'),
     };
+    if (asset && Object.hasOwn(hairSpriteBounds, asset + '-small')) {
+      const version = id === 'deep-wave' ? 9 : 5;
+      avatarAssets[asset].src += '?v=' + version;
+      avatarAssets[asset].sprites = { S: asset + '-small', M: asset, L: asset + '-large' };
+      for (const size of ['small', 'large']) {
+        const fitted = asset + '-' + size;
+        avatarAssets[fitted] = {
+          category: 'hair', layer, ...hairSpriteBounds[fitted], src: hairstylePath + fitted + '.webp?v=' + version,
+        };
+      }
+    }
   }
   return [id, { id, category: 'hair', front, back, roots, colours: Object.keys(hairColours) }];
 }));

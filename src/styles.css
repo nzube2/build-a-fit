@@ -52,6 +52,24 @@ main { width: min(100%, 1310px); margin-inline: auto; padding: clamp(20px, 4vw, 
 .hero h1 { font-size: clamp(4rem, 8vw, 8rem); line-height: .86; }
 .hero-copy p { max-width: 35ch; margin: 28px 0 24px; }
 .home-avatar-actions, .home-intro { display: none; }
+
+/* A gentle game-like invitation on the home screen. The two elements are
+   staggered so the avatar and action feel alive without pulsing in lockstep. */
+@keyframes home-avatar-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.018); }
+}
+@keyframes home-action-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+.hero > .avatar {
+  transform-origin: center center;
+}
+.hero .button {
+  transform-origin: center center;
+  animation: home-action-breathe 1.2s ease-in-out .2s infinite;
+}
 h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.045em; }
 h1 { font: italic 800 clamp(2.75rem, 5.5vw, 5.5rem)/.96 var(--display-font); letter-spacing: -.025em; }
 h1 em { color: var(--wine); }
@@ -104,6 +122,7 @@ h3 { padding: 12px 14px; font-size: .95rem; font-weight: 650; }
   .hero .avatar { border-left: 0; }
   .hero-copy { display: none; }
   .home-avatar-actions { display: grid; padding: 12px 20px 20px; }
+  .home-avatar-actions .button { animation: home-action-breathe 1.2s ease-in-out .2s infinite; }
   .home-intro { display: block; }
 }
 @media (max-width: 570px) {
