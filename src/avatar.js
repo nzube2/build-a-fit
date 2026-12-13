@@ -8,7 +8,7 @@ const skinTones = {
 };
 
 const avatarLayerOrder = [
-  'definitions', 'hair-back', 'dress-rear', 'shoes-rear', 'body', 'body-skin', 'face', 'face-skin', 'features', 'makeup',
+  'definitions', 'hair-back', 'dress-rear', 'shoes-rear', 'body', 'body-skin', 'boho-hair-upper', 'face', 'face-skin', 'features', 'makeup',
   'shoes', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
 ];
 
@@ -46,6 +46,14 @@ function avatarLayerMarkup(state, id) {
     ? avatarImage(bodyAsset) + (channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '')
     : '';
   const hairFilter = state.colour === 'Natural' ? '' : `filter="url(#${id}-hair-tint)"`;
+  const lipOutline = 'M491 190 C497 189 502 181 507 180 C510 179 511 182 514 182 C517 182 519 179 522 181 C528 183 532 188 538 190 C534 195 531 200 524 202 C518 205 510 205 504 202 C498 200 495 195 491 190Z';
+  const lipRGB = lipColours[state.lipBase] === 'transparent' ? [1, 1, 1] : [1, 3, 5].map(i => parseInt(lipColours[state.lipBase].slice(i, i + 2), 16) / 255);
+  // Original lip midtones are dark brown. Map those midtones to the chosen
+  // swatch rather than treating them as black in a generic grayscale ramp.
+  // Keep the darkest mouth crease and the brightest painted gloss intact.
+  const lips = `<defs><clipPath id="${id}-lip-shape"><path d="${lipOutline}"/></clipPath><filter id="${id}-lip-tint" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>${lipRGB.map((c, i) => `<feFunc${['R','G','B'][i]} type="table" tableValues="0 ${c * .55} ${c} ${c + (1 - c) * .22} ${c + (1 - c) * .48} ${c + (1 - c) * .7} 1"/>`).join('')}</feComponentTransfer></filter></defs>` +
+    (state.lipBase !== 'Natural' ? `<defs><clipPath id="${id}-mouth-opening"><path d="M500 188 Q505 187 510 189 L514 191 Q519 188 526 190 Q520 194 513 194 Q505 193 500 188Z"/></clipPath></defs><g clip-path="url(#${id}-lip-shape)">${avatarImage('studio-face', `filter="url(#${id}-lip-tint)"`)}</g><g clip-path="url(#${id}-mouth-opening)">${avatarImage('studio-face')}</g>` : '') +
+    (state.lipLiner !== 'Natural' ? `<g clip-path="url(#${id}-lip-shape)"><path d="${lipOutline}" fill="none" stroke="${lipColours[state.lipLiner]}" stroke-width="${state.lipLiner === 'Pink' ? 2.8 : 2.4}" stroke-opacity=".95" stroke-linecap="round" stroke-linejoin="round"/></g>` : '');
   const tintedTemples = hairFilter && ['buzz', 'curls', 'ponytail'].includes(state.hair)
     ? avatarImage('temple-hair', hairFilter) : '';
   const [hairBase, hairHighlight, hairShadow] = hairColours[state.colour];
@@ -74,10 +82,11 @@ function avatarLayerMarkup(state, id) {
     body: avatarImage(bodyAsset),
     'body-skin': (channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '') +
       (necklineBase ? avatarImage(necklineBase, toneFilter) : ''),
+    'boho-hair-upper': state.hair === 'boho-braids' ? `<defs><path id="${id}-boho-face-boundary" d="M450 108 Q446 133 448 156 Q454 181 477 204 Q470 232 466 255 Q453 271 432 280 Q424 290 430 302 L594 302 Q600 290 592 280 Q571 271 558 255 Q554 232 547 204 Q570 181 576 156 Q578 133 574 108 Q570 96 563 91 Q514 72 461 91 Q454 96 450 108Z"/><mask id="${id}-boho-upper" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><use href="#${id}-boho-face-boundary" fill="white"/></mask><mask id="${id}-boho-front" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><rect width="1024" height="1536" fill="white"/><use href="#${id}-boho-face-boundary" fill="black"/></mask></defs><g mask="url(#${id}-boho-upper)">${hairLayer(hairstyle.front, hairFilter)}</g>` : '',
     face: avatarImage('studio-face'),
     'face-skin': channels ? avatarImage('studio-face-skin', toneFilter) : '',
     features: selected(state.face),
-    makeup: selected(state.makeup),
+    makeup: selected(state.makeup) + lips,
     clothing: selected({ bottom, top, dress }),
     outerwear: selected({ outerwear }),
     shoes: state.shoes ? avatarImage(state.shoes) : '',
@@ -88,7 +97,7 @@ function avatarLayerMarkup(state, id) {
         <g clip-path="url(#${id}-mobile-bag-grip)">${gripArt}</g>
       </g>` : bagArt),
     'hair-roots': hairstyle.roots ? avatarImage(hairstyle.roots, toneFilter) : '',
-    'hair-front': tintedTemples + hairLayer(hairstyle.front, hairFilter),
+    'hair-front': tintedTemples + (state.hair === 'boho-braids' ? `<g mask="url(#${id}-boho-front)">${hairLayer(hairstyle.front, hairFilter)}</g>` : hairLayer(hairstyle.front, hairFilter)),
     earrings: selected({ earrings }),
     'hair-colour': state.colour === 'Natural' ? '' : `<defs><filter id="${id}-hair-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0"/>

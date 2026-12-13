@@ -141,8 +141,8 @@ function studioMarkup(settings = false) {
 }
 
 function normalizeWardrobeHair(value) {
-  const { hair, colour } = normalizeAvatar(value);
-  return { hair, colour };
+  const { hair, colour, lipBase, lipLiner } = normalizeAvatar(value);
+  return { hair, colour, lipBase, lipLiner };
 }
 
 function wardrobeAvatar() {

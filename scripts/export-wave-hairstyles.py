@@ -1,6 +1,7 @@
 """Fit the original wave paintings to Build a Fit's fixed 2D avatar rig."""
 from pathlib import Path
 from runpy import run_path
+from math import sin
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -148,16 +149,24 @@ def original_deep_wave():
             sample = left - 7 - distance % 13 if x <= 512 else right + 7 + distance % 13
             r, g, b, _ = art.getpixel((sample, y))
             nape.putpixel((x, y), (round(r * .72), round(g * .72), round(b * .72), round(255 * fade)))
-    # The source painting contains the intended organic S-curve silhouette.
-    # Use it for the outer edge through the wave body, but keep the original
-    # lower occlusion mask where the avatar hands must remain in front.
-    silhouette = alpha.point(lambda value: 255 if value > 8 else 0)
-    contour_mask = Image.new('L', art.size)
-    contour_stop = 650
-    contour_mask.paste(silhouette.crop((0, 0, art.width, contour_stop)), (0, 0))
-    lower_mask = front_mask.crop((0, contour_stop, art.width, art.height))
-    contour_mask.paste(lower_mask, (0, contour_stop))
-    front_mask = ImageChops.lighter(front_mask, contour_mask)
+    # Keep the outer S-wave in the rear layer through the arm zone. The front
+    # layer receives a row-following inset, so its edge follows the painted
+    # wave rather than becoming a straight vertical cutoff. The rear layer
+    # still supplies the full volume and texture behind the arms.
+    arm_safe = Image.new('L', art.size)
+    safe_draw = ImageDraw.Draw(arm_safe)
+    alpha_pixels = alpha.load()
+    for y in range(765):
+        occupied = [x for x in range(art.width) if alpha_pixels[x, y] > 8]
+        if len(occupied) < 2:
+            continue
+        left_edge, right_edge = occupied[0], occupied[-1]
+        transition = max(0, min(1, (y - 235) / 105))
+        transition = transition * transition * (3 - 2 * transition)
+        inset = round(transition * (52 + 10 * (0.5 + 0.5 * sin((y - 320) / 52))))
+        safe_draw.rectangle((left_edge + inset, y, right_edge - inset, y), fill=255)
+    arm_safe = arm_safe.filter(ImageFilter.GaussianBlur(3))
+    front_mask = arm_safe
     front = art.copy()
     front_alpha = ImageChops.multiply(alpha, front_mask)
     front.putalpha(front_alpha)

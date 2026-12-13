@@ -33,7 +33,7 @@ const home = `
   </section>
 `;
 
-const wardrobeCategories = [...closetCategories, { id: 'hair', label: 'Hair' }];
+const wardrobeCategories = [...closetCategories, { id: 'hair', label: 'Hair' }, { id: 'lips', label: 'Lips' }];
 const wearablePieces = Object.entries(avatarAssets).filter(([, asset]) => asset.closetCategory);
 const accessoryFilters = {
   earrings: { label: 'Earrings', description: 'Studs, hoops and drops', icon: 'M7 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM7 6v4m10-4v4M7 10c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Zm10 0c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Z' },
@@ -53,6 +53,7 @@ function accessoryType(piece) {
 }
 
 const wardrobeCategoryDetails = {
+  lips: { description: 'Base lip colours and lip liners', icon: 'M2 12q6-8 10-3 4-5 10 3-10 12-20 0Zm0 0h20' },
   tops: { description: 'Tees and other tops', icon: 'M8 4 4 6 2 10l4 2 2-2v10h8V10l2 2 4-2-2-4-4-2a4 4 0 0 1-8 0Z' },
   bottoms: { description: 'Trousers and other bottoms', icon: 'M6 4h12l2 16h-6l-2-9-2 9H4L6 4Zm0 4h12' },
   'one-pieces': { description: 'Dresses and jumpsuits', icon: 'm8 3 1 4h6l1-4m-7 4-1 4 1 2-5 7h16l-5-7 1-2-1-4M9 13h6' },
@@ -209,6 +210,10 @@ const views = {
   canvas: { title: 'Canvas', content: placeholder('Canvas', 'Your saved outfits will live here. You’ll be able to revisit each look and open retailer links for its pieces.') },
   profile: { title: 'Profile', content: '<section class="placeholder"><h1>Profile</h1><p>Manage the base avatar you use across the studio.</p><a class="button" href="#settings">Avatar Settings</a> <a class="button secondary" href="#account">Account &amp; backup</a></section>' },
 };
+
+function lipWardrobe(look = builderAvatar()) {
+  return `<section class="lip-wardrobe" aria-label="Lip combo">${[['lipBase', 'Base colour'], ['lipLiner', 'Lip liner']].map(([key, label]) => `<h3>${label}</h3><div class="lip-palette" role="group" aria-label="${label}">${Object.entries(lipColours).map(([name, colour]) => `<button type="button" data-lip-slot="${key}" data-lip-colour="${name}" aria-pressed="${look[key] === name}"><span class="hair-swatch" style="--swatch:${colour}"></span>${name === 'Natural' ? 'Original' : name}</button>`).join('')}</div>`).join('')}</section>`;
+}
 
 function hairWardrobe(look = wardrobeAvatar()) {
   return `<section class="hair-wardrobe" aria-label="Hair">

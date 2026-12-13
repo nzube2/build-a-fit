@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APPROVED = ROOT / 'assets/avatar-approved'
 OUTPUT = ROOT / 'assets/avatar-hair'
 STYLES = ('original', 'buzz', 'curls', 'straight', 'bob', 'ponytail', 'braids')
-WAVE_STYLES = ('deep-wave', 'bouncy-unit')
+WAVE_STYLES = ('deep-wave', 'bouncy-unit', 'boho-braids')
 SIZE = (1024, 1536)
 
 # Tight contours around the actual strands of the existing approved hair sprites.
@@ -96,6 +96,23 @@ def clean_roots(layer, style):
         part.paste((*colour, 255), (499, y, 526, y + 1))
     part.putalpha(mask)
     return Image.alpha_composite(part, layer)
+
+
+def fit_centre_part_hairline(front):
+    """Lap existing strands over the forehead using their original colours."""
+    patch = Image.new('RGBA', SIZE)
+    pixels = front.load()
+    for x in range(445, 580):
+        if 509 <= x <= 516:
+            continue  # Retain the narrow centre part.
+        edge = next((y for y in range(110, 48, -1) if pixels[x, y][3] > 225), None)
+        if edge is None:
+            continue
+        depth = 3 if abs(x - 512) < 52 else 2
+        for step in range(1, depth + 1):
+            r, g, b, _ = pixels[x, edge - 2 + step % 2]
+            patch.putpixel((x, edge + step), (r, g, b, 210 if step < depth else 100))
+    return Image.alpha_composite(front, patch)
 
 
 def fill_ponytail_gap(front):
@@ -210,6 +227,8 @@ def main():
                     cleaned = fill_ponytail_gap(cleaned)
                 if style == 'buzz' and kind == 'front':
                     cleaned = fill_buzz_hairline(cleaned)
+                if style in ('straight', 'bob') and kind == 'front':
+                    cleaned = fit_centre_part_hairline(cleaned)
             cleaned.save(OUTPUT / source.name)
     export_runtime_sprites()
 

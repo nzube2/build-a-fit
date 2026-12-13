@@ -233,7 +233,7 @@ function selectClosetCategory(categoryId) {
   const heading = main.querySelector('[data-builder-category-heading]');
   if (heading) heading.textContent = wardrobeCategories.find(category => category.id === categoryId)?.label ?? '';
   heading?.closest('.builder-wardrobe-layout').classList.toggle('show-category-pieces', builderCategoryOpen);
-  pieces.classList.toggle('is-hair', categoryId === 'hair');
+  pieces.classList.toggle('is-hair', ['hair', 'lips'].includes(categoryId));
   pieces.dataset.wardrobeCategory = categoryId;
   const accessoryGroup = main.querySelector('[data-accessory-filters]');
   accessoryGroup.hidden = categoryId !== 'accessories';
@@ -243,7 +243,12 @@ function selectClosetCategory(categoryId) {
   const builder = Boolean(heading);
   const saved = closetView.items.filter(item => item.category === categoryId &&
     (categoryId !== 'accessories' || accessoryType(item) === accessoryFilter));
-  pieces.innerHTML = categoryId === 'hair' ? hairWardrobe() : renderClosetPieces(categoryId, builder, builder ? builderAvatar() : undefined, accessoryFilter);
+  pieces.innerHTML = categoryId === 'lips' ? lipWardrobe() : categoryId === 'hair' ? hairWardrobe() : renderClosetPieces(categoryId, builder, builder ? builderAvatar() : undefined, accessoryFilter);
+  if (categoryId === 'lips') {
+    const preview = main.querySelector('[data-saved-avatar]');
+    if (preview) renderAvatar(preview, builderAvatar(), { frame: 'face' });
+    return;
+  }
   if (categoryId === 'hair') {
     updateWardrobeHair();
   } else {
@@ -320,6 +325,15 @@ main.addEventListener('click', event => {
     selectClosetCategory('accessories');
   }
   const { hairStyle, hairColour } = button.dataset;
+  if (button.dataset.lipSlot) {
+    const slot = button.dataset.lipSlot;
+    if (!['lipBase', 'lipLiner'].includes(slot) || !Object.hasOwn(lipColours, button.dataset.lipColour)) return;
+    studio.wardrobe = normalizeWardrobeHair({ ...wardrobeAvatar(), [slot]: button.dataset.lipColour });
+    if (builderSelections) builderSelections[slot] = button.dataset.lipColour;
+    persistStudio();
+    selectClosetCategory('lips');
+    return;
+  }
   if (button.dataset.hairSection) {
     const wardrobe = button.closest('.hair-wardrobe');
     for (const option of wardrobe.querySelectorAll('[data-hair-section]')) {

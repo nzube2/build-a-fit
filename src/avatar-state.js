@@ -97,10 +97,10 @@ const avatarHairAssets = Object.fromEntries(Object.keys(wardrobeHair).map(id => 
   for (const [asset, layer] of [[front, 'hair-front'], [back, 'hair-back'], [roots, 'hair-roots']]) {
     if (asset) avatarAssets[asset] = {
       category: 'hair', layer, ...hairSpriteBounds[asset],
-      src: hairstylePath + asset + (asset === 'buzz-front' ? '.webp?v=2' : '.webp'),
+      src: hairstylePath + asset + (asset === 'buzz-front' ? '.webp?v=2' : ['straight', 'bob'].includes(id) ? '.webp?v=2' : '.webp'),
     };
     if (asset && Object.hasOwn(hairSpriteBounds, asset + '-small')) {
-      const version = id === 'deep-wave' ? 9 : 5;
+      const version = id === 'deep-wave' ? 10 : id === 'boho-braids' ? 10 : 5;
       avatarAssets[asset].src += '?v=' + version;
       avatarAssets[asset].sprites = { S: asset + '-small', M: asset, L: asset + '-large' };
       for (const size of ['small', 'large']) {
@@ -157,6 +157,8 @@ function normalizeAvatar(value, catalog = avatarAssets) {
     bodySize,
     skin: Object.hasOwn(skinTones, value?.skin) ? value.skin : 'Bronze',
     hair,
+    lipBase: Object.hasOwn(lipColours, value?.lipBase) ? value.lipBase : 'Natural',
+    lipLiner: Object.hasOwn(lipColours, value?.lipLiner) ? value.lipLiner : 'Natural',
     colour: avatarHairAssets[hair].colours.includes(value?.colour) ? value.colour : 'Natural',
     ...slots,
     shoes: selection(value?.shoes, 'shoes'),

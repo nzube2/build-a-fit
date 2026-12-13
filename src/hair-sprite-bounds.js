@@ -109,40 +109,40 @@ const hairSpriteBounds = {
     "height": 64
   },
   "deep-wave-front": {
+    "x": 337,
+    "y": 17,
+    "width": 350,
+    "height": 729
+  },
+  "deep-wave-front-small": {
+    "x": 349,
+    "y": 17,
+    "width": 326,
+    "height": 728
+  },
+  "deep-wave-front-large": {
+    "x": 317,
+    "y": 17,
+    "width": 390,
+    "height": 728
+  },
+  "deep-wave-back": {
     "x": 291,
     "y": 17,
     "width": 442,
     "height": 743
   },
-  "deep-wave-front-small": {
+  "deep-wave-back-small": {
     "x": 313,
     "y": 17,
     "width": 398,
     "height": 743
   },
-  "deep-wave-front-large": {
+  "deep-wave-back-large": {
     "x": 264,
     "y": 17,
     "width": 496,
     "height": 743
-  },
-  "deep-wave-back": {
-    "x": 291,
-    "y": 146,
-    "width": 442,
-    "height": 592
-  },
-  "deep-wave-back-small": {
-    "x": 313,
-    "y": 146,
-    "width": 397,
-    "height": 592
-  },
-  "deep-wave-back-large": {
-    "x": 264,
-    "y": 146,
-    "width": 493,
-    "height": 592
   },
   "bouncy-unit-front": {
     "x": 373,
@@ -179,5 +179,41 @@ const hairSpriteBounds = {
     "y": 183,
     "width": 351,
     "height": 295
+  },
+  "boho-braids-front": {
+    "x": 358,
+    "y": 14,
+    "width": 308,
+    "height": 702
+  },
+  "boho-braids-front-small": {
+    "x": 358,
+    "y": 14,
+    "width": 305,
+    "height": 701
+  },
+  "boho-braids-front-large": {
+    "x": 343,
+    "y": 14,
+    "width": 339,
+    "height": 701
+  },
+  "boho-braids-back": {
+    "x": 289,
+    "y": 12,
+    "width": 447,
+    "height": 759
+  },
+  "boho-braids-back-small": {
+    "x": 307,
+    "y": 12,
+    "width": 408,
+    "height": 759
+  },
+  "boho-braids-back-large": {
+    "x": 264,
+    "y": 12,
+    "width": 495,
+    "height": 759
   }
 };
