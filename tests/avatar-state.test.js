@@ -14,6 +14,27 @@ const { normalizeAvatar, setAvatarSlot, avatarLayerMarkup } = vm.runInContext(
   '({ normalizeAvatar, setAvatarSlot, avatarLayerMarkup })', context,
 );
 
+test('mobile texture cache evicts by decoded memory and retains recently used textures', async () => {
+  class FakeImage {
+    naturalWidth = 1024;
+    naturalHeight = 1024;
+    decode() { return Promise.resolve(); }
+  }
+  const cacheContext = vm.createContext({ URL, Image: FakeImage, matchMedia: () => ({ matches: true }) });
+  for (const file of ['closet.js', 'hair.js', 'hair-sprite-bounds.js', 'avatar-state.js', 'wearable-preview.js', 'avatar.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8'), cacheContext);
+  }
+  await vm.runInContext(`(async () => {
+    await decodeAvatarTexture('a');
+    await decodeAvatarTexture('b');
+    await decodeAvatarTexture('a');
+    await decodeAvatarTexture('c');
+  })()`, cacheContext);
+  const keys = vm.runInContext('Array.from(avatarTextureCache.keys()).join(",")', cacheContext);
+  assert.equal(keys, 'a,c');
+  assert.equal(vm.runInContext('[...avatarTextureCache.values()].reduce((sum, entry) => sum + entry.bytes, 0)', cacheContext), 8 * 1024 * 1024);
+});
+
 test('wave hairstyles select fitted front and back layers without changing the avatar or outfit', () => {
   for (const [bodySize, suffix] of [['S', '-small'], ['M', ''], ['L', '-large']]) {
     const value = { bodySize, skin: 'Sand', clothing: { top: 'mint-scoop-tank' } };
@@ -27,7 +48,8 @@ test('wave hairstyles select fitted front and back layers without changing the a
       }
       for (const side of ['front', 'back']) {
         assert.ok(natural['hair-' + side].includes(`${hair}-${side}${suffix}.webp`));
-        assert.equal(copper['hair-' + side].replace('filter="url(#test-hair-tint)"', ''), natural['hair-' + side]);
+        assert.equal(copper['hair-' + side].replace('colours/Copper/', ''), natural['hair-' + side]);
+        assert.doesNotMatch(copper['hair-' + side], /filter=/);
       }
     }
   }
@@ -131,10 +153,10 @@ test('buzz cut, curls and ponytail recolour temple hair without tinting scalp', 
   for (const hair of ['buzz', 'curls', 'ponytail']) {
     const base = avatarLayerMarkup(normalizeAvatar({ hair, skin: 'Sand' }), 'test');
     const tinted = avatarLayerMarkup(normalizeAvatar({ hair, skin: 'Sand', colour: 'Honey' }), 'test');
-    assert.match(tinted['hair-front'], /filter="url\(#test-hair-tint\)"/);
-    assert.match(tinted['hair-front'], /temple-hair\.webp[^>]+hair-tint/);
+    assert.match(tinted['hair-front'], /colours\/Honey\/temple-hair\.webp/);
+    assert.doesNotMatch(tinted['hair-front'], /filter=/);
     assert.doesNotMatch(base['hair-front'], /temple-hair/);
-    if (base['hair-back']) assert.match(tinted['hair-back'], /filter="url\(#test-hair-tint\)"/);
+    if (base['hair-back']) assert.match(tinted['hair-back'], /colours\/Honey\//);
     assert.match(tinted['hair-colour'], /type="table"/);
     assert.equal(tinted['hair-roots'], base['hair-roots']);
   }

@@ -224,7 +224,21 @@ function render(moveFocus = false, categoryId = closetCategories[0].id) {
   if (moveFocus) focusView();
 }
 
+let wardrobePreviewTask = 0;
+let wardrobePreviewGeneration = 0;
+function queueWardrobePreview(preview, look, frame = 'face') {
+  const generation = ++wardrobePreviewGeneration;
+  cancelAnimationFrame(wardrobePreviewTask);
+  prepareAvatarTextures(look).then(() => {
+    wardrobePreviewTask = requestAnimationFrame(() => {
+      if (generation === wardrobePreviewGeneration && preview.isConnected) renderAvatar(preview, look, { frame });
+    });
+  });
+}
+
 function selectClosetCategory(categoryId) {
+  ++wardrobePreviewGeneration;
+  cancelAnimationFrame(wardrobePreviewTask);
   const pieces = main.querySelector('#wardrobe-pieces');
   if (!pieces) return;
   for (const button of main.querySelectorAll('[data-category]')) {
@@ -245,11 +259,13 @@ function selectClosetCategory(categoryId) {
     (categoryId !== 'accessories' || accessoryType(item) === accessoryFilter));
   pieces.innerHTML = categoryId === 'lips' ? lipWardrobe() : categoryId === 'hair' ? hairWardrobe() : renderClosetPieces(categoryId, builder, builder ? builderAvatar() : undefined, accessoryFilter);
   if (categoryId === 'lips') {
+    warmAvatarChoices(builderAvatar(), 'lips');
     const preview = main.querySelector('[data-saved-avatar]');
-    if (preview) renderAvatar(preview, builderAvatar(), { frame: 'face' });
+    if (preview) queueWardrobePreview(preview, builderAvatar());
     return;
   }
   if (categoryId === 'hair') {
+    warmAvatarChoices(builderAvatar(), 'hair');
     updateWardrobeHair();
   } else {
     appendSavedClosetPieces(pieces, saved, !builder, builder ? builderAvatar() : undefined);
@@ -331,7 +347,12 @@ main.addEventListener('click', event => {
     studio.wardrobe = normalizeWardrobeHair({ ...wardrobeAvatar(), [slot]: button.dataset.lipColour });
     if (builderSelections) builderSelections[slot] = button.dataset.lipColour;
     persistStudio();
-    selectClosetCategory('lips');
+    const look = builderAvatar();
+    for (const option of main.querySelectorAll('[data-lip-slot]')) {
+      option.setAttribute('aria-pressed', String(look[option.dataset.lipSlot] === option.dataset.lipColour));
+    }
+    const preview = main.querySelector('[data-saved-avatar]');
+    if (preview) queueWardrobePreview(preview, look);
     return;
   }
   if (button.dataset.hairSection) {
@@ -523,7 +544,7 @@ function updateWardrobeHair() {
       wardrobe.prepend(preview);
     }
   }
-  renderAvatar(preview, look, { frame: 'face' });
+  queueWardrobePreview(preview, look);
   updateHairControls(look);
 }
 
@@ -534,9 +555,5 @@ function updateHairControls(look) {
   for (const button of main.querySelectorAll('[data-hair-style]')) {
     const hair = button.dataset.hairStyle;
     button.setAttribute('aria-pressed', String(hair === look.hair));
-    const tileAppearance = `${look.skin}:${look.colour}`;
-    if (button.dataset.previewAppearance === tileAppearance || button.closest('[hidden]')) continue;
-    renderAvatar(button.firstElementChild, { ...look, hair }, { frame: 'face', id: 'hair-tile-' + hair });
-    button.dataset.previewAppearance = tileAppearance;
   }
 }

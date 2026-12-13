@@ -97,6 +97,7 @@
     }
   }
   function schedule() {
+    if (!desktop.matches && controls.size === 0) return;
     if (!scheduled) { scheduled = true; requestAnimationFrame(refresh); }
   }
   // Observe content replacement without observing our own scrollbar styles.

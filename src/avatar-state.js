@@ -4,6 +4,7 @@ const dressUpAvatarPath = './assets/avatar-dress-up/';
 const hairstylePath = './assets/avatar-hair/';
 const dressUpBodies = { S: 'shared-body-small', M: 'shared-body-medium', L: 'shared-body-large' };
 const avatarAssets = {
+  'studio-lips': { src: hairstylePath + 'lips-original.webp', x: 486, y: 176, width: 57, height: 33 },
   'gold-leaf-tassel-earrings': {
     category: 'accessories', slot: 'earrings', layer: 'accessories', closetCategory: 'accessories',
     src: dressUpAvatarPath + 'gold-leaf-tassel-earrings.svg', x: 432, y: 159, width: 164, height: 99,

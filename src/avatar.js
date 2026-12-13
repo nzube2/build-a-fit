@@ -12,9 +12,18 @@ const avatarLayerOrder = [
   'shoes', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
 ];
 
-function avatarImage(id, attributes = '') {
+function avatarTextureSource(id, colour = 'Natural') {
+  const original = avatarAssets[id].src;
+  const coloured = colour === 'Natural' ? original : original.replace(hairstylePath, hairstylePath + `colours/${colour.replaceAll(' ', '-')}/`);
+  return typeof matchMedia === 'function' && matchMedia('(max-width: 650px)').matches && coloured.startsWith(hairstylePath) && !coloured.includes('lips-original')
+    ? coloured.replace(hairstylePath, hairstylePath + 'mobile/') : coloured;
+}
+
+function avatarImage(id, attributes = '', sourceOverride) {
   const { src, x = 0, y = 0, width = avatarCanvas.width, height = avatarCanvas.height, aspect } = avatarAssets[id];
-  return `<image href="${src}" x="${x}" y="${y}" width="${width}" height="${height}" ${aspect ? `preserveAspectRatio="${aspect}"` : ''} ${attributes}/>`;
+  const mobileHair = typeof matchMedia === 'function' && matchMedia('(max-width: 650px)').matches && src.startsWith(hairstylePath) && !src.includes('lips-original');
+  const resolved = sourceOverride ?? (mobileHair ? src.replace(hairstylePath, hairstylePath + 'mobile/') : src);
+  return `<image href="${resolved}" x="${x}" y="${y}" width="${width}" height="${height}" ${aspect ? `preserveAspectRatio="${aspect}"` : ''} ${attributes}/>`;
 }
 
 function avatarLayerMarkup(state, id) {
@@ -35,7 +44,10 @@ function avatarLayerMarkup(state, id) {
   const rearDress = avatarAssets[avatarAssets[dress]?.sprites?.[state.bodySize]]?.rear;
   const necklineBase = avatarAssets[dress]?.necklineBase;
   const hairstyle = avatarHairAssets[state.hair];
-  const hairLayer = (asset, filter) => avatarImage(avatarAssets[asset].sprites?.[state.bodySize] ?? asset, filter);
+  const hairLayer = asset => {
+    const sprite = avatarAssets[asset].sprites?.[state.bodySize] ?? asset;
+    return avatarImage(sprite, '', avatarTextureSource(sprite, state.colour));
+  };
   const { earrings, bag: bagId, ...accessories } = state.accessories;
   const bag = avatarAssets[bagId];
   const rearShoe = avatarAssets[state.shoes]?.rear;
@@ -52,10 +64,10 @@ function avatarLayerMarkup(state, id) {
   // swatch rather than treating them as black in a generic grayscale ramp.
   // Keep the darkest mouth crease and the brightest painted gloss intact.
   const lips = `<defs><clipPath id="${id}-lip-shape"><path d="${lipOutline}"/></clipPath><filter id="${id}-lip-tint" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>${lipRGB.map((c, i) => `<feFunc${['R','G','B'][i]} type="table" tableValues="0 ${c * .55} ${c} ${c + (1 - c) * .22} ${c + (1 - c) * .48} ${c + (1 - c) * .7} 1"/>`).join('')}</feComponentTransfer></filter></defs>` +
-    (state.lipBase !== 'Natural' ? `<defs><clipPath id="${id}-mouth-opening"><path d="M500 188 Q505 187 510 189 L514 191 Q519 188 526 190 Q520 194 513 194 Q505 193 500 188Z"/></clipPath></defs><g clip-path="url(#${id}-lip-shape)">${avatarImage('studio-face', `filter="url(#${id}-lip-tint)"`)}</g><g clip-path="url(#${id}-mouth-opening)">${avatarImage('studio-face')}</g>` : '') +
+    (state.lipBase !== 'Natural' ? `<defs><clipPath id="${id}-mouth-opening"><path d="M500 188 Q505 187 510 189 L514 191 Q519 188 526 190 Q520 194 513 194 Q505 193 500 188Z"/></clipPath></defs><g clip-path="url(#${id}-lip-shape)">${avatarImage('studio-lips', '', avatarTextureSource('studio-lips', state.lipBase))}</g><g clip-path="url(#${id}-mouth-opening)">${avatarImage('studio-lips')}</g>` : '') +
     (state.lipLiner !== 'Natural' ? `<g clip-path="url(#${id}-lip-shape)"><path d="${lipOutline}" fill="none" stroke="${lipColours[state.lipLiner]}" stroke-width="${state.lipLiner === 'Pink' ? 2.8 : 2.4}" stroke-opacity=".95" stroke-linecap="round" stroke-linejoin="round"/></g>` : '');
   const tintedTemples = hairFilter && ['buzz', 'curls', 'ponytail'].includes(state.hair)
-    ? avatarImage('temple-hair', hairFilter) : '';
+    ? avatarImage('temple-hair', '', avatarTextureSource('temple-hair', state.colour)) : '';
   const [hairBase, hairHighlight, hairShadow] = hairColours[state.colour];
   const hairChannels = [1, 3, 5].map(index => {
     const [shadow, base, highlight] = [hairShadow, hairBase, hairHighlight]
@@ -114,11 +126,79 @@ function avatarLayerMarkup(state, id) {
 }
 
 const avatarRenders = new WeakMap();
+const avatarTextureCache = new Map();
+function trimAvatarTextureCache() {
+  const mobile = typeof matchMedia === 'function' && matchMedia('(max-width: 650px)').matches;
+  const budget = (mobile ? 8 : 24) * 1024 * 1024;
+  let bytes = [...avatarTextureCache.values()].reduce((sum, entry) => sum + entry.bytes, 0);
+  while (avatarTextureCache.size && (avatarTextureCache.size > 24 || bytes > budget)) {
+    const oldest = avatarTextureCache.keys().next().value;
+    bytes -= avatarTextureCache.get(oldest).bytes;
+    avatarTextureCache.delete(oldest);
+  }
+}
+function decodeAvatarTexture(url) {
+  if (avatarTextureCache.has(url)) {
+    const entry = avatarTextureCache.get(url);
+    avatarTextureCache.delete(url);
+    avatarTextureCache.set(url, entry);
+    return entry.ready;
+  }
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = url;
+  const entry = { image, bytes: 0, ready: null };
+  entry.ready = image.decode().then(() => {
+    entry.bytes = image.naturalWidth * image.naturalHeight * 4;
+    trimAvatarTextureCache();
+  }).catch(() => {
+    if (avatarTextureCache.get(url) === entry) avatarTextureCache.delete(url);
+  });
+  avatarTextureCache.set(url, entry);
+  trimAvatarTextureCache();
+  return entry.ready;
+}
+
+function prepareAvatarTextures(value) {
+  const state = normalizeAvatar(value);
+  const hair = avatarHairAssets[state.hair];
+  const urls = [hair.front, hair.back].filter(Boolean).map(asset =>
+    avatarTextureSource(avatarAssets[asset].sprites?.[state.bodySize] ?? asset, state.colour));
+  if (state.colour !== 'Natural' && ['buzz', 'curls', 'ponytail'].includes(state.hair)) urls.push(avatarTextureSource('temple-hair', state.colour));
+  if (state.lipBase !== 'Natural') urls.push(avatarTextureSource('studio-lips', state.lipBase));
+  return Promise.all(urls.map(decodeAvatarTexture));
+}
+
+let avatarWarmGeneration = 0;
+function warmAvatarChoices(value, category) {
+  const generation = ++avatarWarmGeneration;
+  if (navigator.connection?.saveData) return;
+  const styles = Object.keys(avatarHairAssets);
+  const index = styles.indexOf(value.hair);
+  const choices = category === 'lips'
+    ? Object.keys(lipColours).map(lipBase => ({ ...value, lipBase }))
+    : [1, 2].map(offset => ({ ...value, hair: styles[(index + offset) % styles.length] }));
+  const next = () => {
+    if (generation !== avatarWarmGeneration || !choices.length) return;
+    prepareAvatarTextures(choices.shift()).then(() => {
+      if ('requestIdleCallback' in window) requestIdleCallback(next);
+      else setTimeout(next, 80);
+    });
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(next);
+  else setTimeout(next, 120);
+}
 
 function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) {
   const state = normalizeAvatar(value);
-  const layers = avatarLayerMarkup(state, id);
   const previous = avatarRenders.get(container);
+  const signature = JSON.stringify(state);
+  const viewBox = frame === 'face' ? avatarCanvas.faceBox : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`;
+  if (previous?.id === id && previous.signature === signature) {
+    if (container.firstElementChild.getAttribute('viewBox') !== viewBox) container.firstElementChild.setAttribute('viewBox', viewBox);
+    return;
+  }
+  const layers = avatarLayerMarkup(state, id);
   if (!previous || previous.id !== id) {
     container.innerHTML = `<svg class="character-svg" xmlns="http://www.w3.org/2000/svg" role="img">
       ${avatarLayerOrder.map(layer => `<g data-avatar-layer="${layer}"></g>`).join('')}
@@ -133,5 +213,5 @@ function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) 
     const layer = group.dataset.avatarLayer;
     if (previous?.id !== id || previous.layers[layer] !== layers[layer]) group.innerHTML = layers[layer];
   }
-  avatarRenders.set(container, { id, layers });
+  avatarRenders.set(container, { id, layers, signature });
 }

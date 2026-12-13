@@ -4,13 +4,54 @@ Day 1 is a responsive styling studio shell with five client-side views and sampl
 
 ## Run locally
 
-Open index.html directly in your browser. To serve it over HTTP instead, run this from the project folder:
+Use the VS Code terminal or PowerShell. Start the server from the project folder:
 
 ```powershell
-python -m http.server 8000 --bind 127.0.0.1
+cd "C:\build a fit"
+python -m http.server 3000 --bind 0.0.0.0
 ```
 
-Open http://127.0.0.1:8000/ in a browser. Use Ctrl+C to stop the server.
+Keep this terminal open while testing. Open [Build a Fit locally](http://127.0.0.1:3000/) or [Outfit Builder](http://127.0.0.1:3000/#builder) on the computer. Use **Ctrl+C** in the server terminal to stop it. If `python` is unavailable, use `py -m http.server 3000 --bind 0.0.0.0` instead.
+
+### Test on a phone
+
+1. Connect the computer and phone to the same trusted Wi-Fi network.
+2. Start the server with the command above. Binding to `0.0.0.0` allows the phone to connect; a server bound only to `127.0.0.1` cannot accept phone connections.
+3. In another terminal, run `ipconfig`. Find **IPv4 Address** under the active **Wireless LAN adapter WiFi**, ignoring disconnected and virtual adapters.
+4. On the phone, open `http://YOUR-PC-IP:3000/`, replacing `YOUR-PC-IP` with that address. To open the builder directly, add `/#builder`.
+
+On 13 December 2026, this computer's Wi-Fi address was `192.168.1.3`, so the phone URL was [http://192.168.1.3:3000/#builder](http://192.168.1.3:3000/#builder). Check `ipconfig` again if the Wi-Fi connection or address changes. Use the computer's IP address on the phone, not `localhost`, `127.0.0.1`, or `0.0.0.0`.
+
+If the phone cannot connect:
+
+- First check that `http://127.0.0.1:3000/` works on the computer and that the server terminal is still running.
+- If an existing server uses port 3000, stop it in its original terminal with **Ctrl+C**, then restart with the LAN command above. Do not start a second server on the same port.
+- If Windows asks about Python network access, allow it for your trusted **Private** network. Do not disable the firewall.
+- Avoid guest Wi-Fi networks that isolate devices. Check that both devices are on the same network and that a VPN is not blocking local connections.
+
+After code updates, reload the phone's page. If it still shows an older version, close and reopen that tab. Avatar setup and sign-in are stored per browser and origin, so the phone can initially show onboarding even when the computer is already configured.
+
+## Netlify app preview while the waitlist stays live
+
+The existing Netlify project is `buildafit` (project ID `dc0f7af6-a464-461c-8adb-cb791600ffbf`). Keep the waitlist as its production deploy. Upload the game as a **draft**, which has a separate preview URL. Draft URLs are shareable and not private access controls.
+
+Prepare a clean app package:
+
+```powershell
+node scripts/prepare-netlify-preview.mjs
+```
+
+The command prints a fresh `.netlify-preview-...` folder containing only the app's browser code and runtime assets. It excludes the waitlist, development artwork, Python scripts, database migrations, and Git files. The package adds a `noindex` response header to discourage search indexing.
+
+After signing in to Netlify's official CLI, deploy that printed directory without changing production:
+
+```powershell
+npx --yes netlify-cli deploy --site dc0f7af6-a464-461c-8adb-cb791600ffbf --dir "PRINTED-PREVIEW-DIRECTORY" --no-build
+```
+
+Do **not** add `--prod` or select **Publish deploy** while only the waitlist should be live. Use the draft URL printed by Netlify to test the game on desktop and mobile. The computer does not need to stay running after upload.
+
+For preview sign-in, add the draft app URL with `/?account_callback=1` to Supabase Authentication's allowed redirect URLs. Keep existing waitlist and production settings intact. The local Chrome extension still targets localhost until separately configured.
 
 ## Source layout
 

@@ -230,7 +230,7 @@ function hairWardrobe(look = wardrobeAvatar()) {
     </div>
     <div class="hair-options" id="hair-styles" data-hair-panel="styles" role="group" aria-label="Hairstyles">
       ${Object.entries(wardrobeHair).map(([id, label]) => `<button type="button" data-hair-style="${id}" aria-pressed="${id === look.hair}">
-        <span aria-hidden="true"></span>${label}
+        <span aria-hidden="true"><img src="./assets/avatar-hair/${id}-thumbnail.webp?v=1" alt="" width="156" height="186" loading="lazy" decoding="async"></span>${label}
       </button>`).join('')}
     </div>
     <button type="button" class="text-link hair-reset" data-hair-reset>Reset hair</button>
