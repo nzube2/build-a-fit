@@ -33,6 +33,8 @@ After code updates, reload the phone's page. If it still shows an older version,
 
 ## Netlify app preview while the waitlist stays live
 
+Mobile network test results and repeat instructions are in [docs/mobile-performance.md](docs/mobile-performance.md).
+
 The existing Netlify project is `buildafit` (project ID `dc0f7af6-a464-461c-8adb-cb791600ffbf`). Keep the waitlist as its production deploy. Upload the game as a **draft**, which has a separate preview URL. Draft URLs are shareable and not private access controls.
 
 Prepare a clean app package:
