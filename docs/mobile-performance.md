@@ -10,7 +10,7 @@ and the local throttled HTTP server in `scripts/test-mobile-network.mjs`.
 | Cold builder load (`loadEventEnd`) | 4.03 s | 15.26 s |
 | Largest contentful paint | 4.06 s | 15.28 s |
 | Open Hair / update face preview | 62 ms | 52 ms |
-| First Boho Braids selection | 797 ms | 2,626 ms |
+| First Boho Braids selection (retired style) | 797 ms | 2,626 ms |
 | First Deep Red lip selection | 212 ms | 566 ms |
 | Return to cached Boho Braids | Not measured | 37 ms |
 | Return to cached Deep Red lips | Not measured | 41 ms |
@@ -51,6 +51,6 @@ for cold runs. This server is loopback-only, and injects a guest test record onl
 on that test origin; it does not modify the normal localhost:3000 record.
 
 The hidden `#network-test-results` output contains load, paint, transfer, and
-selection timing data. Test Hair, Boho Braids, Lips, Deep Red, then revisit the
+selection timing data. Test Hair, Knotless Braids, Lips, Deep Red, then revisit the
 same selections to compare cold and cached results. Stop each server with Ctrl+C.
 Never deploy the test server or its injected instrumentation.

@@ -31,6 +31,8 @@ If the phone cannot connect:
 
 After code updates, reload the phone's page. If it still shows an older version, close and reopen that tab. Avatar setup and sign-in are stored per browser and origin, so the phone can initially show onboarding even when the computer is already configured.
 
+See [Outfit Builder layouts and test results](docs/outfit-builder-layouts.md) for phone and tablet breakpoints, preview sizes and verification steps.
+
 ## Netlify app preview while the waitlist stays live
 
 Mobile network test results and repeat instructions are in [docs/mobile-performance.md](docs/mobile-performance.md).
@@ -57,6 +59,8 @@ For preview sign-in, add the draft app URL with `/?account_callback=1` to Supaba
 
 ## Source layout
 
+Google account setup and testing: [Google sign-in](docs/google-sign-in.md). Google must be enabled in Supabase and configured in Google Auth Platform before the sign-in button can complete authentication.
+
 - `index.html` contains the shared shell and navigation.
 - `src/app.js` handles routing, page titles and navigation focus.
 - `src/views.js` contains the dashboard and labelled feature placeholders.
@@ -71,6 +75,8 @@ My Closet and Outfit Builder use the hand-fitted catalog in `src/avatar-state.js
 1. Start Build a Fit at `http://127.0.0.1:3000`.
 2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the project's `extension` folder. Use **Reload** for an existing installation.
 3. Open Build a Fit from Chrome's Extensions menu to browse the curated closet. Choose **Open account tab** to manage sign-in.
+
+To preview the extension panel in a tablet-sized frame on your computer, open `http://127.0.0.1:3000/extension/tablet-preview.html` while the local server is running.
 
 ## Avatar architecture
 

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APPROVED = ROOT / 'assets/avatar-approved'
 OUTPUT = ROOT / 'assets/avatar-hair'
 STYLES = ('original', 'buzz', 'curls', 'straight', 'bob', 'ponytail', 'braids')
-WAVE_STYLES = ('deep-wave', 'bouncy-unit', 'boho-braids')
+WAVE_STYLES = ('deep-wave', 'bouncy-unit')
 SIZE = (1024, 1536)
 
 # Tight contours around the actual strands of the existing approved hair sprites.

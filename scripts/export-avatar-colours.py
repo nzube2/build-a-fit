@@ -19,7 +19,10 @@ def rgb(hex_colour):
 
 def export(task):
     source, destination, palette, hair = task
-    if destination.exists() and destination.stat().st_mtime >= max(source.stat().st_mtime, Path(__file__).stat().st_mtime):
+    if destination.exists() and destination.stat().st_mtime >= max(
+        source.stat().st_mtime, Path(__file__).stat().st_mtime,
+        (ROOT / 'src/hair.js').stat().st_mtime,
+    ):
         return
     image = Image.open(source).convert('RGBA')
     data = np.asarray(image).copy()

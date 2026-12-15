@@ -179,41 +179,5 @@ const hairSpriteBounds = {
     "y": 183,
     "width": 351,
     "height": 295
-  },
-  "boho-braids-front": {
-    "x": 358,
-    "y": 14,
-    "width": 308,
-    "height": 702
-  },
-  "boho-braids-front-small": {
-    "x": 358,
-    "y": 14,
-    "width": 305,
-    "height": 701
-  },
-  "boho-braids-front-large": {
-    "x": 343,
-    "y": 14,
-    "width": 339,
-    "height": 701
-  },
-  "boho-braids-back": {
-    "x": 289,
-    "y": 12,
-    "width": 447,
-    "height": 759
-  },
-  "boho-braids-back-small": {
-    "x": 307,
-    "y": 12,
-    "width": 408,
-    "height": 759
-  },
-  "boho-braids-back-large": {
-    "x": 264,
-    "y": 12,
-    "width": 495,
-    "height": 759
   }
 };

@@ -4,7 +4,7 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 hair = root / 'assets/avatar-hair'
-for style in ('original', 'buzz', 'curls', 'straight', 'bob', 'ponytail', 'braids', 'deep-wave', 'bouncy-unit', 'boho-braids'):
+for style in ('original', 'buzz', 'curls', 'straight', 'bob', 'ponytail', 'braids', 'deep-wave', 'bouncy-unit'):
     art = Image.new('RGBA', (1024, 1536))
     paths = [hair / f'{style}-back.png', root / 'assets/avatar-dress-up/relaxed-base-medium.webp',
              hair / 'head-outline.png', hair / f'{style}-roots.png', hair / f'{style}-front.png']

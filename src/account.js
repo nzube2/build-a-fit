@@ -37,7 +37,9 @@ function getAccountClient() {
         document.head.append(script);
       });
     }
-    return accountClient ??= window.supabase.createClient(accountConfig.url, accountConfig.publishableKey);
+    return accountClient ??= window.supabase.createClient(accountConfig.url, accountConfig.publishableKey, {
+      auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
   })().catch(error => {
     accountClientPromise = undefined;
     throw error;
@@ -48,6 +50,9 @@ function getAccountClient() {
 async function connectAccount() {
   if (!accountEnabled || !accountHttp || accountReady || accountLoading) return;
   const accountCallback = isAccountCallback();
+  const callbackUrl = new URL(location.href);
+  const callbackFragment = new URLSearchParams(callbackUrl.hash.slice(1));
+  const callbackError = callbackUrl.searchParams.get('error') || callbackFragment.get('error');
   accountLoading = true;
   renderAccountPanel();
   try {
@@ -69,13 +74,18 @@ async function connectAccount() {
     accountUser = data.session?.user ?? null;
     accountReady = true;
     if (accountUser) await refreshCloudBackup();
-    accountMessage = accountCallback && !accountUser ? 'This sign-in link is invalid or expired. Request a new link.' : '';
+    accountMessage = accountCallback && !accountUser
+      ? callbackError === 'access_denied'
+        ? 'Google sign-in was cancelled. You can try again whenever you’re ready.'
+        : 'Sign-in could not be completed. Choose Continue with Google to try again.'
+      : '';
   } catch {
     accountMessage = accountReady ? 'Signed in. Use Check for updates to retry loading your backup.' : 'Could not connect to account backup. Try again.';
   } finally {
     if (accountCallback && accountClient) {
       const cleanUrl = new URL(location.href);
       cleanUrl.searchParams.delete('account_callback');
+      for (const key of ['code', 'error', 'error_code', 'error_description']) cleanUrl.searchParams.delete(key);
       cleanUrl.hash = 'account';
       history.replaceState(null, '', cleanUrl);
     }
@@ -91,9 +101,15 @@ async function refreshCloudBackup() {
 
 function accountPanel() {
   if (!accountEnabled) return '<p>Account backup is unavailable. Your studio is saved in this browser.</p>';
-  if (!accountHttp) return '<p>Open Build a Fit through its web address to use email sign-in.</p>';
+  if (!accountHttp) return '<p>Open Build a Fit through its web address to sign in.</p>';
   if (!accountReady) return accountLoading ? '<p>Connecting…</p>' : '<button class="button" type="button" data-account-action="connect">Try again</button>';
   if (!accountUser) return `
+    ${accountConfig.googleEnabled ? `<p>Save your wardrobe and access it across devices with your Google account.</p>
+      ${window.parent !== window
+        ? `<a class="button" href="${accountRedirectUrl().replace('?account_callback=1', '')}#account" target="_blank" rel="noopener">Continue with Google in a browser tab</a>`
+        : '<button class="button" type="button" data-account-action="google">Continue with Google</button>'}
+      <p>The same button creates your account or signs you back in. Your avatar on this device stays here.</p>` : ''}
+    ${accountConfig.emailEnabled ? `
     <p>${accountConfig.emailCodeEnabled
       ? 'Enter your email to get a one-time sign-in code. You can open your inbox on another device or browser.'
       : 'Enter your email to get a sign-in link. If you open your inbox elsewhere, copy the link and open it in the browser you want to sign in to.'}</p>
@@ -110,7 +126,7 @@ function accountPanel() {
       <input type="text" id="account-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]+" maxlength="12" required>
       <button class="button" type="submit">Sign in</button>
     </form>` : ''}
-    ${accountConfig.googleEnabled ? '<button class="button secondary" type="button" data-account-action="google">Continue with Google</button>' : ''}`;
+    ` : ''}`;
   const saved = parseStudioSnapshot(cloudBackup?.snapshot);
   const local = studioSnapshot(studio);
   const same = saved && local && JSON.stringify(saved) === JSON.stringify(local);
@@ -121,6 +137,7 @@ function accountPanel() {
   if (cloudBackup && !saved) detail = 'This backup format cannot be restored here.';
   if (saved) detail = same ? 'This device matches your cloud backup.' : 'Your cloud backup differs from this device.';
   return `
+    <p data-account-identity></p>
     <p>${detail}</p>
     ${cloudBackup === null && !local ? '<p>Finish setting up your avatar in this browser to create a backup. <a class="text-link" href="#home">Continue studio setup</a></p>' : ''}
     <div class="studio-actions">
@@ -137,6 +154,8 @@ function renderAccountPanel() {
   const panel = main.querySelector('[data-account-panel]');
   if (panel) {
     panel.innerHTML = accountPanel();
+    const identity = panel.querySelector('[data-account-identity]');
+    if (identity) identity.textContent = `Signed in as ${accountUser.email ?? 'your Google account'}.`;
     const recipient = panel.querySelector('[data-code-recipient]');
     if (recipient) {
       recipient.textContent = `Enter the code sent to ${pendingSignInEmail}.`;
@@ -160,6 +179,7 @@ function applyStudioSnapshot(snapshot) {
   };
   localStorage.setItem(studioKey, JSON.stringify(restored));
   Object.assign(studio, restored);
+  builderSelections = null;
   draft = normalizeAvatar(studio.avatar);
 }
 
@@ -192,6 +212,7 @@ async function runAccountAction(action, value) {
   renderAccountPanel();
   try {
     if (action === 'email') {
+      if (!accountConfig.emailEnabled) return;
       const { error } = await accountClient.auth.signInWithOtp({ email: value, options: { emailRedirectTo: accountRedirectUrl() } });
       if (error) throw error;
       if (accountConfig.emailCodeEnabled) {
@@ -201,6 +222,7 @@ async function runAccountAction(action, value) {
         accountMessage = 'Open your inbox, copy the sign-in link, and open it in this browser.';
       }
     } else if (action === 'code' && pendingSignInEmail) {
+      if (!accountConfig.emailEnabled) return;
       const { data, error } = await accountClient.auth.verifyOtp({ email: pendingSignInEmail, token: value, type: 'email' });
       if (error) throw error;
       if (!data.session) throw new Error('No sign-in session returned.');
@@ -214,7 +236,14 @@ async function runAccountAction(action, value) {
         accountMessage = 'Signed in. Use Check for updates to retry loading your backup.';
       }
     } else if (action === 'google' && accountConfig.googleEnabled) {
-      const { error } = await accountClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: accountRedirectUrl() } });
+      if (window.parent !== window) {
+        accountMessage = 'Open the account page in a browser tab to continue with Google.';
+        return;
+      }
+      const { error } = await accountClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: accountRedirectUrl(), queryParams: { prompt: 'select_account' } },
+      });
       if (error) throw error;
     } else if (action === 'delete' && accountUser && value === 'DELETE') {
       await deleteSignedInAccount(value);
@@ -225,7 +254,7 @@ async function runAccountAction(action, value) {
     accountMessage = {
       email: signInEmailError(error),
       code: 'Could not verify the code. Check the digits or request a new code.',
-      google: 'Google sign-in is unavailable. Try signing in with email.',
+      google: 'Google sign-in could not start. Please try again shortly. If it keeps failing, Google sign-in may still need to be enabled for Build a Fit.',
       delete: error.code === '42501' ? 'Sign out and sign in again before deleting your account.' : 'Account deletion failed. Your local studio is still here.',
       restore: 'The backup could not be restored on this device.',
       'restore-previous': 'The previous local copy could not be restored.',
@@ -270,6 +299,7 @@ async function runSignedInAction(action) {
     localStorage.setItem(previousStudioKey, JSON.stringify(studio));
     localStorage.setItem(studioKey, JSON.stringify(restored));
     Object.assign(studio, restored);
+    builderSelections = null;
     draft = normalizeAvatar(studio.pending ?? studio.avatar);
     accountMessage = 'The previous local studio has been restored.';
   }
@@ -309,6 +339,7 @@ async function deleteSignedInAccount(confirmation) {
   accountUser = null;
   cloudBackup = undefined;
   Object.assign(studio, normalizeStudioRecord(null));
+  builderSelections = null;
   draft = normalizeAvatar(studio.avatar);
   location.hash = 'account';
   accountMessage = 'Your account and cloud backup were deleted.';

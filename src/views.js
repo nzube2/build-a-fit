@@ -212,7 +212,17 @@ const views = {
 };
 
 function lipWardrobe(look = builderAvatar()) {
-  return `<section class="lip-wardrobe" aria-label="Lip combo">${[['lipBase', 'Base colour'], ['lipLiner', 'Lip liner']].map(([key, label]) => `<h3>${label}</h3><div class="lip-palette" role="group" aria-label="${label}">${Object.entries(lipColours).map(([name, colour]) => `<button type="button" data-lip-slot="${key}" data-lip-colour="${name}" aria-pressed="${look[key] === name}"><span class="hair-swatch" style="--swatch:${colour}"></span>${name === 'Natural' ? 'Original' : name}</button>`).join('')}</div>`).join('')}</section>`;
+  const slots = [['lipBase', 'Base colour'], ['lipLiner', 'Lip liner']];
+  return `<section class="lip-wardrobe" aria-label="Lip combo">
+    <div class="wardrobe-filters lip-controls" role="group" aria-label="Lip options">
+      <button type="button" data-lip-section="lipBase" aria-controls="lipBase" aria-pressed="true">Lip base</button>
+      <button type="button" data-lip-section="lipLiner" aria-controls="lipLiner" aria-pressed="false">Lip liner</button>
+    </div>
+    ${slots.map(([key, label]) => `<h3>${label}</h3>
+      <div class="lip-palette" id="${key}" role="group" aria-label="${label}">
+        ${Object.entries(lipColours).map(([name, colour]) => `<button type="button" data-lip-slot="${key}" data-lip-colour="${name}" aria-pressed="${look[key] === name}"><span class="hair-swatch" style="--swatch:${colour}"></span>${name === 'Natural' ? 'Original' : name}</button>`).join('')}
+      </div>`).join('')}
+  </section>`;
 }
 
 function hairWardrobe(look = wardrobeAvatar()) {

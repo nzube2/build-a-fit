@@ -104,7 +104,9 @@ function activeClosetCategory() {
 function renderClosetStatus() {
   const message = {
     loading: 'Checking your account…',
-    local: 'Saved on this browser. Sign in to access your shared closet.',
+    local: closetView.accountUnavailable
+      ? 'Showing pieces saved on this browser. Account service unavailable; reload to retry.'
+      : 'Saved on this browser. Sign in to access your shared closet.',
     error: 'Could not load your shared closet. Reload the page to try again.',
   }[closetView.mode] ?? '';
   for (const status of main.querySelectorAll('[data-closet-status]')) {
@@ -123,10 +125,9 @@ function renderClosetStatus() {
 }
 
 async function loadCloset() {
-  const wasLoading = closetView.mode === 'loading';
-  const view = { mode: 'loading', items: [] };
+  const view = { mode: 'loading', items: readCloset() };
   closetView = view;
-  if (!wasLoading) render(false, activeClosetCategory());
+  render(false, activeClosetCategory());
   try {
     const client = await getAccountClient();
     if (client && !watchingClosetAccount) {
@@ -156,7 +157,13 @@ async function loadCloset() {
       if (record) view.vectors.set(garment.assetId, record);
     }));
   } catch {
-    view.mode = 'error';
+    // Never expose another account's local records as cloud records or permit
+    // local writes through a failed cloud store.
+    delete view.store;
+    delete view.userId;
+    view.items = readCloset();
+    view.mode = 'local';
+    view.accountUnavailable = true;
   }
   if (closetView === view && main.querySelector('#wardrobe-pieces')) render(false, activeClosetCategory());
 }
@@ -231,8 +238,26 @@ function queueWardrobePreview(preview, look, frame = 'face') {
   cancelAnimationFrame(wardrobePreviewTask);
   prepareAvatarTextures(look).then(() => {
     wardrobePreviewTask = requestAnimationFrame(() => {
-      if (generation === wardrobePreviewGeneration && preview.isConnected) renderAvatar(preview, look, { frame });
+      if (generation !== wardrobePreviewGeneration || !preview.isConnected) return;
+      preview.parentElement.querySelector('[data-texture-error]')?.remove();
+      renderAvatar(preview, look, { frame });
     });
+  }).catch(() => {
+    if (generation !== wardrobePreviewGeneration || !preview.isConnected) return;
+    let status = preview.parentElement.querySelector('[data-texture-error]');
+    if (!status) {
+      status = document.createElement('p');
+      status.dataset.textureError = '';
+      status.setAttribute('role', 'status');
+      preview.after(status);
+    }
+    status.textContent = 'This look could not load. Your previous preview is unchanged. ';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'text-link';
+    retry.textContent = 'Retry';
+    retry.onclick = () => queueWardrobePreview(preview, look, frame);
+    status.append(retry);
   });
 }
 
@@ -260,8 +285,7 @@ function selectClosetCategory(categoryId) {
   pieces.innerHTML = categoryId === 'lips' ? lipWardrobe() : categoryId === 'hair' ? hairWardrobe() : renderClosetPieces(categoryId, builder, builder ? builderAvatar() : undefined, accessoryFilter);
   if (categoryId === 'lips') {
     warmAvatarChoices(builderAvatar(), 'lips');
-    const preview = main.querySelector('[data-saved-avatar]');
-    if (preview) queueWardrobePreview(preview, builderAvatar());
+    updateWardrobeHair();
     return;
   }
   if (categoryId === 'hair') {
@@ -341,6 +365,12 @@ main.addEventListener('click', event => {
     selectClosetCategory('accessories');
   }
   const { hairStyle, hairColour } = button.dataset;
+  if (button.dataset.lipSection) {
+    for (const option of button.closest('.lip-controls').querySelectorAll('[data-lip-section]')) {
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+    return;
+  }
   if (button.dataset.lipSlot) {
     const slot = button.dataset.lipSlot;
     if (!['lipBase', 'lipLiner'].includes(slot) || !Object.hasOwn(lipColours, button.dataset.lipColour)) return;
@@ -351,8 +381,7 @@ main.addEventListener('click', event => {
     for (const option of main.querySelectorAll('[data-lip-slot]')) {
       option.setAttribute('aria-pressed', String(look[option.dataset.lipSlot] === option.dataset.lipColour));
     }
-    const preview = main.querySelector('[data-saved-avatar]');
-    if (preview) queueWardrobePreview(preview, look);
+    updateWardrobeHair();
     return;
   }
   if (button.dataset.hairSection) {
@@ -368,7 +397,9 @@ main.addEventListener('click', event => {
   }
   if (hairStyle || hairColour || button.hasAttribute('data-hair-reset')) {
     const look = wardrobeAvatar();
-    studio.wardrobe = button.hasAttribute('data-hair-reset') ? null : normalizeWardrobeHair({
+    studio.wardrobe = button.hasAttribute('data-hair-reset') ? normalizeWardrobeHair({
+      ...look, hair: studio.avatar.hair, colour: studio.avatar.colour,
+    }) : normalizeWardrobeHair({
       ...look, hair: hairStyle ?? look.hair, colour: hairColour ?? look.colour,
     });
     persistStudio();
@@ -536,7 +567,8 @@ function updateWardrobeHair() {
   let preview = main.querySelector('[data-saved-avatar]');
   const look = preview ? builderAvatar() : wardrobeAvatar();
   if (!preview) {
-    const wardrobe = main.querySelector('.hair-wardrobe');
+    const wardrobe = main.querySelector('.hair-wardrobe, .lip-wardrobe');
+    if (!wardrobe) return;
     preview = wardrobe.querySelector('[data-hair-preview]');
     if (!preview) {
       preview = document.createElement('div');

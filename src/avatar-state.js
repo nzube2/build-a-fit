@@ -101,7 +101,7 @@ const avatarHairAssets = Object.fromEntries(Object.keys(wardrobeHair).map(id => 
       src: hairstylePath + asset + (asset === 'buzz-front' ? '.webp?v=2' : ['straight', 'bob'].includes(id) ? '.webp?v=2' : '.webp'),
     };
     if (asset && Object.hasOwn(hairSpriteBounds, asset + '-small')) {
-      const version = id === 'deep-wave' ? 10 : id === 'boho-braids' ? 10 : 5;
+      const version = id === 'deep-wave' ? 10 : 5;
       avatarAssets[asset].src += '?v=' + version;
       avatarAssets[asset].sprites = { S: asset + '-small', M: asset, L: asset + '-large' };
       for (const size of ['small', 'large']) {

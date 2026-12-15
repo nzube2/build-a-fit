@@ -35,6 +35,17 @@ test('mobile texture cache evicts by decoded memory and retains recently used te
   assert.equal(vm.runInContext('[...avatarTextureCache.values()].reduce((sum, entry) => sum + entry.bytes, 0)', cacheContext), 8 * 1024 * 1024);
 });
 
+test('retired braids fall back safely and knotless tips reach the fitted Deep Wave length', () => {
+  assert.equal(normalizeAvatar({ hair: 'boho-braids' }).hair, 'original');
+  for (const bodySize of ['S', 'M', 'L']) {
+    const look = normalizeAvatar({ bodySize, hair: 'braids', colour: 'Copper' });
+    const front = avatarLayerMarkup(look, 'test')['hair-front'];
+    const wave = vm.runInContext(`avatarAssets[avatarAssets['deep-wave-front'].sprites.${bodySize}]`, context);
+    assert.ok(front.includes('colours/Copper/braids-front.webp'));
+    assert.ok(front.includes(`L410 ${wave.y + wave.height}L`));
+  }
+});
+
 test('wave hairstyles select fitted front and back layers without changing the avatar or outfit', () => {
   for (const [bodySize, suffix] of [['S', '-small'], ['M', ''], ['L', '-large']]) {
     const value = { bodySize, skin: 'Sand', clothing: { top: 'mint-scoop-tank' } };

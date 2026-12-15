@@ -8,7 +8,7 @@ const skinTones = {
 };
 
 const avatarLayerOrder = [
-  'definitions', 'hair-back', 'dress-rear', 'shoes-rear', 'body', 'body-skin', 'boho-hair-upper', 'face', 'face-skin', 'features', 'makeup',
+  'definitions', 'hair-back', 'dress-rear', 'shoes-rear', 'body', 'body-skin', 'face', 'face-skin', 'features', 'makeup',
   'shoes', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
 ];
 
@@ -24,6 +24,26 @@ function avatarImage(id, attributes = '', sourceOverride) {
   const mobileHair = typeof matchMedia === 'function' && matchMedia('(max-width: 650px)').matches && src.startsWith(hairstylePath) && !src.includes('lips-original');
   const resolved = sourceOverride ?? (mobileHair ? src.replace(hairstylePath, hairstylePath + 'mobile/') : src);
   return `<image href="${resolved}" x="${x}" y="${y}" width="${width}" height="${height}" ${aspect ? `preserveAspectRatio="${aspect}"` : ''} ${attributes}/>`;
+}
+
+function longKnotlessBraids(image, id, bodySize) {
+  const wave = avatarAssets['deep-wave-front'];
+  const reference = avatarAssets[wave.sprites[bodySize] ?? 'deep-wave-front'];
+  const end = reference.y + reference.height;
+  // Reflect the straight section between y=343 and 425 at each join so
+  // the braid texture stays continuous without stretching the roots.
+  const strand = id + '-strand';
+  return `<defs>
+    <g id="${strand}">${image}</g>
+    <clipPath id="${id}-braid-tips">
+      <path d="M360 0H660V615L630 ${end-29}L625 ${end-53}L618 ${end}L609 ${end-46}L603 ${end-14}L594 ${end-59}L586 ${end-32}L575 615H452L439 ${end-41}L432 ${end-67}L424 ${end-12}L417 ${end-42}L410 ${end}L402 ${end-55}L394 ${end-19}L386 ${end-47}L380 ${end-31}L360 615Z"/>
+    </clipPath>
+  </defs><g clip-path="url(#${id}-braid-tips)">
+    <svg width="1024" height="429" overflow="hidden"><use href="#${strand}"/></svg>
+    ${[425, 507, 589, 671].map((y, i) => `<svg y="${y}" width="1024" height="86" overflow="hidden">
+      <use href="#${strand}" transform="${i % 2 ? 'translate(0 -343)' : 'translate(0 425) scale(1 -1)'}"/>
+    </svg>`).join('')}
+  </g>`;
 }
 
 function avatarLayerMarkup(state, id) {
@@ -46,7 +66,8 @@ function avatarLayerMarkup(state, id) {
   const hairstyle = avatarHairAssets[state.hair];
   const hairLayer = asset => {
     const sprite = avatarAssets[asset].sprites?.[state.bodySize] ?? asset;
-    return avatarImage(sprite, '', avatarTextureSource(sprite, state.colour));
+    const image = avatarImage(sprite, '', avatarTextureSource(sprite, state.colour));
+    return asset === 'braids-front' ? longKnotlessBraids(image, id, state.bodySize) : image;
   };
   const { earrings, bag: bagId, ...accessories } = state.accessories;
   const bag = avatarAssets[bagId];
@@ -94,7 +115,6 @@ function avatarLayerMarkup(state, id) {
     body: avatarImage(bodyAsset),
     'body-skin': (channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '') +
       (necklineBase ? avatarImage(necklineBase, toneFilter) : ''),
-    'boho-hair-upper': state.hair === 'boho-braids' ? `<defs><path id="${id}-boho-face-boundary" d="M450 108 Q446 133 448 156 Q454 181 477 204 Q470 232 466 255 Q453 271 432 280 Q424 290 430 302 L594 302 Q600 290 592 280 Q571 271 558 255 Q554 232 547 204 Q570 181 576 156 Q578 133 574 108 Q570 96 563 91 Q514 72 461 91 Q454 96 450 108Z"/><mask id="${id}-boho-upper" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><use href="#${id}-boho-face-boundary" fill="white"/></mask><mask id="${id}-boho-front" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1536"><rect width="1024" height="1536" fill="white"/><use href="#${id}-boho-face-boundary" fill="black"/></mask></defs><g mask="url(#${id}-boho-upper)">${hairLayer(hairstyle.front, hairFilter)}</g>` : '',
     face: avatarImage('studio-face'),
     'face-skin': channels ? avatarImage('studio-face-skin', toneFilter) : '',
     features: selected(state.face),
@@ -109,7 +129,7 @@ function avatarLayerMarkup(state, id) {
         <g clip-path="url(#${id}-mobile-bag-grip)">${gripArt}</g>
       </g>` : bagArt),
     'hair-roots': hairstyle.roots ? avatarImage(hairstyle.roots, toneFilter) : '',
-    'hair-front': tintedTemples + (state.hair === 'boho-braids' ? `<g mask="url(#${id}-boho-front)">${hairLayer(hairstyle.front, hairFilter)}</g>` : hairLayer(hairstyle.front, hairFilter)),
+    'hair-front': tintedTemples + hairLayer(hairstyle.front),
     earrings: selected({ earrings }),
     'hair-colour': state.colour === 'Natural' ? '' : `<defs><filter id="${id}-hair-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0"/>
@@ -151,8 +171,9 @@ function decodeAvatarTexture(url) {
   entry.ready = image.decode().then(() => {
     entry.bytes = image.naturalWidth * image.naturalHeight * 4;
     trimAvatarTextureCache();
-  }).catch(() => {
+  }).catch(error => {
     if (avatarTextureCache.get(url) === entry) avatarTextureCache.delete(url);
+    throw error;
   });
   avatarTextureCache.set(url, entry);
   trimAvatarTextureCache();
@@ -180,7 +201,7 @@ function warmAvatarChoices(value, category) {
     : [1, 2].map(offset => ({ ...value, hair: styles[(index + offset) % styles.length] }));
   const next = () => {
     if (generation !== avatarWarmGeneration || !choices.length) return;
-    prepareAvatarTextures(choices.shift()).then(() => {
+    prepareAvatarTextures(choices.shift()).catch(() => {}).then(() => {
       if ('requestIdleCallback' in window) requestIdleCallback(next);
       else setTimeout(next, 80);
     });
