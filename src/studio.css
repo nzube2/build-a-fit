@@ -34,6 +34,23 @@
 .character-stage { position: relative; border: 1px solid #9b5975; border-radius: 50% 50% 10px 10px / 16% 16% 10px 10px; overflow: clip; }
 .character-svg { display: block; width: 100%; height: clamp(285px, 43vw, 500px); }
 .avatar-bag-mobile { display: none; }
+.builder-stage .avatar { position: relative; }
+.builder-reset {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--wine);
+  font: 700 .82rem "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.builder-reset:hover { background: #ffe1eb; }
 .home-intro { margin-block: 0 12px; }
 .frame-button { position: absolute; right: 8px; bottom: 8px; min-height: 40px; padding: 6px 10px; border-radius: 999px; border: 1px solid #9b5975; background: #fff8f0; color: var(--wine); font: inherit; cursor: var(--studio-pointer, pointer); }
 .studio-actions, .studio-closet { display: flex; flex-wrap: wrap; gap: 8px; }

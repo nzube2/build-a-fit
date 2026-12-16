@@ -7,9 +7,6 @@
   "permissions": [
     "sidePanel"
   ],
-  "host_permissions": [
-    "http://127.0.0.1/*"
-  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -20,6 +17,6 @@
     "default_path": "side-panel.html"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; frame-src http://127.0.0.1:3000;"
+    "extension_pages": "script-src 'self'; object-src 'none'; frame-src http://127.0.0.1:3000;"
   }
 }

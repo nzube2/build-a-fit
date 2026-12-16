@@ -118,3 +118,5 @@ Product records, saved looks and browser capture have no cloud storage in this m
 To enable Google sign-in, create a Google OAuth Web application, register your Supabase Auth callback as the authorized redirect URI, and configure the client ID and client secret in the Supabase Google provider settings. Keep the secret in Supabase. Enable googleEnabled in src/account-config.js after the provider is configured.
 
 Account deletion is available under Profile → Avatar Settings → Delete account. The second migration installs an authenticated-only function that requires a session created within the last ten minutes and the exact confirmation DELETE. Deletion clears the Supabase user and its linked backup, and resets the current browser's local studio.
+
+Review the [security checklist](docs/security-checklist.md) before release.

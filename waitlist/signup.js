@@ -18,6 +18,10 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify({ email: email.value }),
       signal: AbortSignal.timeout(20000),
     });
+    if (response.status === 429) {
+      status.textContent = 'Please wait one minute before trying again.';
+      return;
+    }
     if (!response.ok) throw new Error('Signup failed');
     form.reset();
     status.textContent = 'You’re on the waitlist!';

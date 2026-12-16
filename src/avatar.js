@@ -46,11 +46,11 @@ function longKnotlessBraids(image, id, bodySize) {
   </g>`;
 }
 
-function avatarLayerMarkup(state, id) {
+function avatarLayerMarkup(state, id, builder = false) {
   const { channels } = skinTones[state.skin];
   const toneFilter = channels ? `filter="url(#${id}-tone)"` : '';
   const upperGarment = state.clothing.top ?? state.clothing.dress;
-  const dressUpBody = upperGarment ? dressUpBodies[state.bodySize] : undefined;
+  const dressUpBody = builder || upperGarment ? dressUpBodies[state.bodySize] : undefined;
   const bodyAsset = dressUpBody ?? Object.keys(avatarAssets).find(key => avatarAssets[key].category === 'body' &&
     avatarAssets[key].bodySizes?.includes(state.bodySize)) ?? 'studio-body';
   const selected = items => Object.entries(items).filter(([, asset]) => asset).map(([slot, asset]) => {
@@ -219,7 +219,7 @@ function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) 
     if (container.firstElementChild.getAttribute('viewBox') !== viewBox) container.firstElementChild.setAttribute('viewBox', viewBox);
     return;
   }
-  const layers = avatarLayerMarkup(state, id);
+  const layers = avatarLayerMarkup(state, id, Boolean(container.closest?.('.builder-stage')));
   if (!previous || previous.id !== id) {
     container.innerHTML = `<svg class="character-svg" xmlns="http://www.w3.org/2000/svg" role="img">
       ${avatarLayerOrder.map(layer => `<g data-avatar-layer="${layer}"></g>`).join('')}

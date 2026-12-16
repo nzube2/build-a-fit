@@ -205,7 +205,16 @@ const views = {
   builder: { title: 'Outfit Builder', content: `
     <div class="page-heading builder-heading"><h1>Outfit Builder</h1><p>Browse the wardrobe and try hairstyles on your avatar.</p></div>
     <p class="builder-status-mobile" role="status" data-closet-status></p>
-    <div class="builder-stage">${avatarPreview}</div>
+    <div class="builder-stage">
+      <figure class="avatar">
+        <div data-saved-avatar></div>
+        <button type="button" class="builder-reset" data-builder-reset aria-label="Reset outfit, hair and lip colours">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+          Reset
+        </button>
+        <figcaption><strong>Studio avatar</strong><span>Your base avatar</span></figcaption>
+      </figure>
+    </div>
   ` },
   canvas: { title: 'Canvas', content: placeholder('Canvas', 'Your saved outfits will live here. You’ll be able to revisit each look and open retailer links for its pieces.') },
   profile: { title: 'Profile', content: '<section class="placeholder"><h1>Profile</h1><p>Manage the base avatar you use across the studio.</p><a class="button" href="#settings">Avatar Settings</a> <a class="button secondary" href="#account">Account &amp; backup</a></section>' },

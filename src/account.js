@@ -27,7 +27,9 @@ function getAccountClient() {
     if (!window.supabase) {
       await new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
+        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
+        script.integrity = 'sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7';
+        script.crossOrigin = 'anonymous';
         script.referrerPolicy = 'no-referrer';
         script.onload = resolve;
         script.onerror = () => {

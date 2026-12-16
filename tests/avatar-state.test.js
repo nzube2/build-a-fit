@@ -14,6 +14,21 @@ const { normalizeAvatar, setAvatarSlot, avatarLayerMarkup } = vm.runInContext(
   '({ normalizeAvatar, setAvatarSlot, avatarLayerMarkup })', context,
 );
 
+test('the builder tube top replaces the studio shirt and yields to tops and dresses', () => {
+  for (const bodySize of ['S', 'M', 'L']) {
+    const look = normalizeAvatar({ bodySize, skin: 'Sand' });
+    assert.match(avatarLayerMarkup(look, 'studio').body, /relaxed-base/);
+    const base = avatarLayerMarkup(look, 'builder', true);
+    assert.match(base.body, /tube-base-/);
+    assert.match(base['body-skin'], /tube-base-skin-/);
+    assert.equal(base.clothing, '');
+    for (const clothing of [{ top: 'mint-scoop-tank' }, { dress: 'burgundy-pinstripe-dress' }]) {
+      const dressed = normalizeAvatar({ bodySize, clothing });
+      assert.match(avatarLayerMarkup(dressed, 'builder', true).clothing, /mint-tank-|burgundy-pinstripe-dress/);
+    }
+  }
+});
+
 test('mobile texture cache evicts by decoded memory and retains recently used textures', async () => {
   class FakeImage {
     naturalWidth = 1024;
@@ -193,8 +208,8 @@ test('wearing the mint tank uses the shared body and keeps the approved face spr
     for (const layer of ['face', 'face-skin', 'hair-back', 'hair-roots']) {
       assert.equal(after[layer], before[layer], layer);
     }
-    assert.match(after.body, /shared-body-/);
-    assert.match(after['body-skin'], /shared-body-skin-/);
+    assert.match(after.body, /tube-base-/);
+    assert.match(after['body-skin'], /tube-base-skin-/);
     assert.match(after.clothing, /mint-tank-/);
     assert.deepEqual(avatarLayerMarkup(setAvatarSlot(dressed, 'clothing', 'top', null), 'test'), before);
   }

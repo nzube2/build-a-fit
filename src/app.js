@@ -72,7 +72,8 @@ function syncClosetWearables(items) {
     const assetId = 'closet-' + id;
     const record = closetView.vectors?.get(garment?.assetId);
     const blob = record?.processed.vector;
-    if (blob && record.vectorFit === garment.vectorFit) {
+    if (blob?.type === 'image/svg+xml' && ['mint-scoop-tank', 'coffee-shoulder-bag'].includes(record.vectorFit) &&
+        record.vectorFit === garment.vectorFit) {
       let url = closetVectorUrls.get(blob);
       if (!url) {
         url = URL.createObjectURL(blob);
@@ -328,6 +329,16 @@ main.addEventListener('click', event => {
   }
   if (button.dataset.garmentSource) {
     void showGarmentSource(button);
+    return;
+  }
+  if (button.hasAttribute('data-builder-reset')) {
+    builderSelections = null;
+    studio.wardrobe = null;
+    persistStudio();
+    builderCategoryOpen = false;
+    selectClosetCategory('tops');
+    main.querySelector('.builder-wardrobe').scrollTop = 0;
+    main.querySelector('[data-texture-error]')?.remove();
     return;
   }
   if (button.dataset.tryPiece) {

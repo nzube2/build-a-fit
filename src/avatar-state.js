@@ -2,7 +2,7 @@ const avatarCanvas = { width: 1024, height: 1536, faceBox: '317 7 390 465' };
 const approvedAvatarPath = './assets/avatar-approved/';
 const dressUpAvatarPath = './assets/avatar-dress-up/';
 const hairstylePath = './assets/avatar-hair/';
-const dressUpBodies = { S: 'shared-body-small', M: 'shared-body-medium', L: 'shared-body-large' };
+const dressUpBodies = { S: 'tube-base-small', M: 'tube-base-medium', L: 'tube-base-large' };
 const avatarAssets = {
   'studio-lips': { src: hairstylePath + 'lips-original.webp', x: 486, y: 176, width: 57, height: 33 },
   'gold-leaf-tassel-earrings': {
@@ -78,11 +78,11 @@ for (const size of ['small', 'medium', 'large']) {
   avatarAssets['mint-tank-' + size] = { src: dressUpAvatarPath + `mint-tank-${size}.webp` };
   avatarAssets['dark-wash-jeans-' + size] = { src: dressUpAvatarPath + `dark-wash-jeans-${size}.svg` };
   avatarAssets['suede-aviator-jacket-' + size] = { src: dressUpAvatarPath + `suede-aviator-painted-${size}.webp` };
-  avatarAssets['shared-body-' + size] = {
-    src: dressUpAvatarPath + `shared-body-${size}.webp`,
-    skinAsset: 'shared-body-skin-' + size,
+  avatarAssets['tube-base-' + size] = {
+    src: dressUpAvatarPath + `tube-base-${size}.webp?v=2`,
+    skinAsset: 'tube-base-skin-' + size,
   };
-  avatarAssets['shared-body-skin-' + size] = { src: dressUpAvatarPath + `shared-body-skin-${size}.webp` };
+  avatarAssets['tube-base-skin-' + size] = { src: dressUpAvatarPath + `tube-base-skin-${size}.webp` };
 }
 
 for (const [size, x] of [['small', 661], ['medium', 690], ['large', 721]]) {
