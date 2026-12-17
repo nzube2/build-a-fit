@@ -83,6 +83,9 @@ for (const size of ['small', 'medium', 'large']) {
     skinAsset: 'tube-base-skin-' + size,
   };
   avatarAssets['tube-base-skin-' + size] = { src: dressUpAvatarPath + `tube-base-skin-${size}.webp` };
+  avatarAssets['dressed-torso-' + size] = {
+    src: dressUpAvatarPath + `dressed-torso-${size}.webp`, x: 340, y: 345, width: 344, height: 181,
+  };
 }
 
 for (const [size, x] of [['small', 661], ['medium', 690], ['large', 721]]) {

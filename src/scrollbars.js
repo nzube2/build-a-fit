@@ -42,7 +42,7 @@
       }
     }
     if (!desktop.matches) return;
-    document.querySelectorAll('.builder-wardrobe, .builder-category-rail').forEach(host => {
+    document.querySelectorAll('.builder-category-content, .builder-category-rail').forEach(host => {
       if (controls.has(host)) return;
       const track = document.createElement('div');
       track.className = 'studio-scroll-track';

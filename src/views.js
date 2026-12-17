@@ -111,7 +111,7 @@ function renderClosetPieces(categoryId, builder, equipped = {}, accessoryFilter)
     ${builder
       ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equippedPiece(equipped, piece) === id}"><img src="${piece.thumbnail}" alt="" loading="lazy" decoding="async"></button>`
       : `<img src="${piece.thumbnail}" alt="${piece.name}">`}
-    <a class="wardrobe-product-link" href="${piece.url}" target="_blank" rel="noopener noreferrer" aria-label="Shop the ${piece.name.toLowerCase()} at SHEIN" title="Open shopping link">
+    <a class="wardrobe-product-link" href="${piece.affiliate && affiliateLinkTestEnabled() ? '#affiliate-test' : piece.url}" target="_blank" rel="${piece.affiliate ? 'sponsored noopener' : 'noopener noreferrer'}" ${piece.affiliate ? `data-affiliate-link data-product-id="${piece.productId}" data-affiliate-url="${piece.url}"` : ''} aria-label="Shop the ${piece.name.toLowerCase()} at ${piece.retailer ?? 'SHEIN'}" title="Open shopping link">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M10 13.5a4 4 0 0 0 5.7 0l4-4a4 4 0 0 0-5.7-5.7l-2.2 2.2m.2 4.5a4 4 0 0 0-5.7 0l-4 4a4 4 0 0 0 5.7 5.7l2.2-2.2"/>
       </svg>
@@ -203,16 +203,13 @@ const views = {
     <div class="page-heading"><h1>My Closet</h1></div>
   ` },
   builder: { title: 'Outfit Builder', content: `
-    <div class="page-heading builder-heading"><h1>Outfit Builder</h1><p>Browse the wardrobe and try hairstyles on your avatar.</p></div>
-    <p class="builder-status-mobile" role="status" data-closet-status></p>
-    <div class="builder-stage">
+    <div class="builder-stage" role="region" aria-label="Outfit Builder">
       <figure class="avatar">
         <div data-saved-avatar></div>
         <button type="button" class="builder-reset" data-builder-reset aria-label="Reset outfit, hair and lip colours">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
           Reset
         </button>
-        <figcaption><strong>Studio avatar</strong><span>Your base avatar</span></figcaption>
       </figure>
     </div>
   ` },

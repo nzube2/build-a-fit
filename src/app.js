@@ -267,6 +267,8 @@ function selectClosetCategory(categoryId) {
   cancelAnimationFrame(wardrobePreviewTask);
   const pieces = main.querySelector('#wardrobe-pieces');
   if (!pieces) return;
+  const content = pieces.closest('.builder-category-content');
+  if (content && pieces.dataset.wardrobeCategory !== categoryId) content.scrollTop = 0;
   for (const button of main.querySelectorAll('[data-category]')) {
     button.setAttribute('aria-pressed', String(button.dataset.category === categoryId));
   }
@@ -337,7 +339,9 @@ main.addEventListener('click', event => {
     persistStudio();
     builderCategoryOpen = false;
     selectClosetCategory('tops');
-    main.querySelector('.builder-wardrobe').scrollTop = 0;
+    for (const panel of main.querySelectorAll('.builder-wardrobe, .builder-category-rail, .builder-category-content')) {
+      panel.scrollTop = 0;
+    }
     main.querySelector('[data-texture-error]')?.remove();
     return;
   }

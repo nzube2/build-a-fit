@@ -141,7 +141,7 @@
 .custom-scroll-host::-webkit-scrollbar { display: none; }
 @media (min-width: 651px) {
   .builder-category-rail.custom-scroll-host { padding-right: 22px; }
-  .wardrobe.builder-wardrobe.custom-scroll-host { padding-right: 32px; scrollbar-gutter: auto; }
+  .builder-category-content.custom-scroll-host { padding-right: 24px; scrollbar-gutter: auto; }
 }
 .studio-scroll-track { position: fixed; z-index: 30; width: 16px; padding: 0 5px; background: transparent; border: 0; border-radius: 999px; cursor: var(--studio-pointer, pointer); touch-action: none; }
 .studio-scroll-track::before { content: ''; position: absolute; inset: 0 6px; border-radius: 999px; background: #5a123510; pointer-events: none; }
@@ -156,8 +156,15 @@
   .builder-category-rail.custom-scroll-host .builder-category-tip { display: none; }
 }
 @media (min-width: 651px) {
-  .wardrobe.builder-wardrobe { max-height: 540px; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
-  .builder-category-rail { height: 392px; max-height: 392px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; flex-shrink: 0; }
+  .wardrobe.builder-wardrobe { display: flex; flex-direction: column; overflow: hidden; }
+  .builder-wardrobe-layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .builder-category-rail { height: 392px; max-height: 100%; }
+  .builder-category-rail, .builder-category-content {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
   .builder-category-rail .builder-category { flex-shrink: 0; }
   .builder-category-content { padding: 3px; }
 }
@@ -180,7 +187,7 @@
   background: #f4e6e8;
 }
 .builder-category { position: relative; }
-.builder-categories-back, .builder-category-label, .builder-status-mobile { display: none; }
+.builder-categories-back, .builder-category-label { display: none; }
 .builder-category-rail button { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; }
 .builder-category-tip {
   position: absolute;
@@ -224,8 +231,25 @@
 @media (hover: hover) {
   .accessory-filter button:hover + .builder-category-tip { visibility: visible; opacity: 1; }
 }
-.builder-category-content .wardrobe-pieces:not([data-wardrobe-category="bottoms"]) .wearable-piece :is(img, .wearable-thumbnail) {
-  height: 78px;
+.wardrobe-pieces > .wearable-piece {
+  --wardrobe-art-size: 108px;
+  min-inline-size: 0;
+}
+.builder-category-content .wardrobe-pieces:not([data-wardrobe-category="bottoms"]) > .wearable-piece {
+  --wardrobe-art-size: 78px;
+}
+.wardrobe-pieces > .wearable-piece > [data-try-piece] {
+  box-sizing: border-box;
+  inline-size: min(100%, var(--wardrobe-art-size));
+  padding: 0;
+}
+.wardrobe-pieces > .wearable-piece > :is(img, .wearable-thumbnail),
+.wardrobe-pieces > .wearable-piece > [data-try-piece] > :is(img, .wearable-thumbnail) {
+  display: block;
+  inline-size: min(100%, var(--wardrobe-art-size));
+  block-size: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 .builder-category-content .hair-options .character-svg { height: 68px; }
 .builder-category-content .hair-options button { overflow-wrap: anywhere; }
@@ -234,9 +258,10 @@
   .shell:has(> main > .builder-stage) {
     display: flex;
     flex-direction: column;
-    height: max(700px, 100dvh);
+    height: 100dvh;
+    min-height: 0;
   }
-  .shell:has(> main > .builder-stage) > .sidebar {
+  .shell:not(.is-extension-panel):has(> main > .builder-stage) > .sidebar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -247,23 +272,34 @@
   .shell:has(> main > .builder-stage) .brand { margin: 0; }
   .shell:has(> main > .builder-stage) nav { display: flex; flex-wrap: wrap; gap: 4px; }
   .shell:has(> main > .builder-stage) nav a { padding: 10px; }
+  .builder-wardrobe-layout { gap: 10px; }
+}
+@media (min-width: 1025px) {
+  .shell > main:has(> .builder-stage) { height: 100dvh; }
+}
+@media (min-width: 651px) {
   .shell > main:has(> .builder-stage) {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    padding: 16px 20px 20px;
+    width: 100%;
+    padding: 0;
   }
-  .builder-heading { margin-bottom: 16px; }
   .builder-stage {
     flex: 1;
     min-height: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
-    gap: 16px;
+    gap: 0;
   }
-  .builder-stage .avatar { grid-template-rows: minmax(0, 1fr) auto; }
+  .builder-stage .avatar, .builder-stage .wardrobe.builder-wardrobe {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .builder-stage .avatar { grid-template-rows: minmax(0, 1fr); }
   .builder-stage [data-saved-avatar] { position: relative; overflow: hidden; }
   .builder-stage [data-saved-avatar] .character-svg { position: absolute; inset: 0; height: 100%; }
   .builder-stage [data-saved-avatar] .character-svg[viewBox="0 0 1024 1536"] {
@@ -271,9 +307,7 @@
     width: 112%;
     height: calc(100% - 24px);
   }
-  .builder-stage .wardrobe.builder-wardrobe { max-height: none; padding: 16px; }
-  .builder-stage .builder-category-rail { height: auto; max-height: none; }
-  .builder-wardrobe-layout { gap: 10px; }
+  .builder-stage .wardrobe.builder-wardrobe { max-height: none; border-left: 1px solid var(--line); }
 }
 @media (max-width: 650px) {
   .hero [data-saved-avatar] .character-svg {
@@ -334,14 +368,6 @@
   .shell main .wardrobe:not(.builder-wardrobe) .wardrobe-pieces > p { grid-column: 1 / -1; }
   .shell main .wardrobe:not(.builder-wardrobe) .saved-closet-piece .button { padding-inline: var(--phone-tight); }
   #view:has(> .builder-stage) { padding-inline: 0; }
-  .builder-heading { padding-inline: var(--phone-gutter); }
-  .builder-heading p { display: none; }
-  .builder-status-mobile:not(:empty) {
-    display: block;
-    margin-block-end: var(--phone-tight);
-    padding-inline: var(--phone-gutter);
-    font-size: .875rem;
-  }
   .builder-status-desktop { display: none; }
   .builder-stage {
     --builder-stage-height: max(280px, calc(100svh - 108px));
@@ -378,8 +404,6 @@
     /* Pan the full-size drawing so the mirrored bag clears the left edge. */
     transform: translateX(4.5%);
   }
-  .builder-stage .avatar figcaption { font-size: .75rem; }
-  .builder-stage .avatar figcaption span { display: none; }
   .wardrobe.builder-wardrobe {
     max-block-size: var(--builder-stage-height);
     overflow-y: auto;
@@ -437,9 +461,12 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
+  .builder-category-content .accessory-filters:not([hidden]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .builder-category-content .wardrobe-product-link { max-inline-size: 100%; }
-  .builder-category-content .accessory-filters button { width: 100%; min-height: var(--phone-touch); }
-  .builder-category-content .accessory-filter:nth-child(2n) .builder-category-tip { inset-inline: auto 0; }
+  .builder-category-content .accessory-filters button { width: 100%; min-height: 42px; }
+  .builder-category-content .accessory-filter .builder-category-tip { inset-inline: 0 auto; }
   .builder-category-content .hair-controls { display: grid; gap: 4px; }
   .builder-category-content .hair-controls button { padding-inline: 3px; overflow-wrap: anywhere; }
   .builder-category-content .hair-colour-palette { grid-template-columns: minmax(0, 1fr); gap: 4px; }
@@ -470,10 +497,9 @@
   }
   .shell:has(> main > .builder-stage) > .sidebar { flex: 0 0 auto; max-height: 50dvh; overflow-y: auto; }
   .shell > #view:has(> .builder-stage) { flex: 1 1 0; min-height: 0; width: 100%; padding: 0; overflow: hidden; }
-  #view:has(> .builder-stage) > :is(.builder-heading, .builder-status-mobile) { display: none; }
   #view > .builder-stage { --builder-stage-height: 100%; height: 100%; min-block-size: 0; border-block: 0; }
   .builder-stage .avatar { min-height: 0; border-radius: 0; grid-template-rows: minmax(0, 1fr); }
-  .builder-stage .avatar figcaption { display: none; }
   .builder-stage [data-saved-avatar] .character-svg { height: 100%; max-height: 100%; aspect-ratio: auto; }
+  .character-svg[data-hairstyle="ponytail"][viewBox="0 0 1024 1536"] { padding-block: 12px; overflow: visible; }
   .builder-stage .wardrobe.builder-wardrobe { height: 100%; min-height: 0; max-height: 100%; border-radius: 0; padding-bottom: max(var(--phone-tight), env(safe-area-inset-bottom)); }
 }

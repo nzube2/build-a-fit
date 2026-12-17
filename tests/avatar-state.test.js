@@ -220,9 +220,10 @@ test('jeans resolve by size and can be removed independently of the top', () => 
     const base = normalizeAvatar({ bodySize });
     const top = setAvatarSlot(base, 'clothing', 'top', 'mint-scoop-tank');
     const outfit = setAvatarSlot(top, 'clothing', 'bottom', 'dark-wash-jeans');
-    const { clothing } = avatarLayerMarkup(outfit, 'test');
-    assert.ok(clothing.includes(`dark-wash-jeans-${fit}.svg`));
-    assert.ok(clothing.indexOf('dark-wash-jeans') < clothing.indexOf('mint-tank'));
+    const { bottoms, clothing } = avatarLayerMarkup(outfit, 'test');
+    assert.match(bottoms, new RegExp(`dark-wash-jeans-${fit}\\.svg`));
+    assert.match(clothing, /mint-tank/);
+    assert.ok(vm.runInContext("avatarLayerOrder.indexOf('bottoms') < avatarLayerOrder.indexOf('clothing')", context));
     assert.deepEqual(setAvatarSlot(outfit, 'clothing', 'bottom', null), top);
   }
 });

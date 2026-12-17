@@ -9,7 +9,7 @@ const skinTones = {
 
 const avatarLayerOrder = [
   'definitions', 'hair-back', 'dress-rear', 'shoes-rear', 'body', 'body-skin', 'face', 'face-skin', 'features', 'makeup',
-  'shoes', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
+  'shoes', 'bottoms', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
 ];
 
 function avatarTextureSource(id, colour = 'Natural') {
@@ -49,7 +49,7 @@ function longKnotlessBraids(image, id, bodySize) {
 function avatarLayerMarkup(state, id, builder = false) {
   const { channels } = skinTones[state.skin];
   const toneFilter = channels ? `filter="url(#${id}-tone)"` : '';
-  const upperGarment = state.clothing.top ?? state.clothing.dress;
+  const upperGarment = state.clothing.top ?? state.clothing.dress ?? state.clothing.outerwear;
   const dressUpBody = builder || upperGarment ? dressUpBodies[state.bodySize] : undefined;
   const bodyAsset = dressUpBody ?? Object.keys(avatarAssets).find(key => avatarAssets[key].category === 'body' &&
     avatarAssets[key].bodySizes?.includes(state.bodySize)) ?? 'studio-body';
@@ -63,10 +63,16 @@ function avatarLayerMarkup(state, id, builder = false) {
   const { bottom, top, dress, outerwear } = state.clothing;
   const rearDress = avatarAssets[avatarAssets[dress]?.sprites?.[state.bodySize]]?.rear;
   const necklineBase = avatarAssets[dress]?.necklineBase;
+  const dressedTorso = upperGarment ? bodyAsset.replace('tube-base-', 'dressed-torso-') : null;
   const hairstyle = avatarHairAssets[state.hair];
   const hairLayer = asset => {
     const sprite = avatarAssets[asset].sprites?.[state.bodySize] ?? asset;
     const image = avatarImage(sprite, '', avatarTextureSource(sprite, state.colour));
+    if (asset === 'ponytail-front') {
+      // Restore the arc lost at the sprite's top edge using the selected texture.
+      return `<defs><clipPath id="${id}-crown"><path d="M507 4 Q535 -13 564 4Z"/></clipPath></defs>
+        <g clip-path="url(#${id}-crown)"><g transform="translate(0 -6)">${image}</g></g>${image}`;
+    }
     return asset === 'braids-front' ? longKnotlessBraids(image, id, state.bodySize) : image;
   };
   const { earrings, bag: bagId, ...accessories } = state.accessories;
@@ -114,12 +120,14 @@ function avatarLayerMarkup(state, id, builder = false) {
     'shoes-rear': rearShoe ? avatarImage(rearShoe) : '',
     body: avatarImage(bodyAsset),
     'body-skin': (channels ? avatarImage(avatarAssets[bodyAsset].skinAsset ?? 'studio-skin', toneFilter) : '') +
+      (dressedTorso ? avatarImage(dressedTorso, toneFilter) : '') +
       (necklineBase ? avatarImage(necklineBase, toneFilter) : ''),
     face: avatarImage('studio-face'),
     'face-skin': channels ? avatarImage('studio-face-skin', toneFilter) : '',
     features: selected(state.face),
     makeup: selected(state.makeup) + lips,
-    clothing: selected({ bottom, top, dress }),
+    bottoms: selected({ bottom }),
+    clothing: selected({ top, dress }),
     outerwear: selected({ outerwear }),
     shoes: state.shoes ? avatarImage(state.shoes) : '',
     accessories: selected(accessories) + (bagPlacement ? `
@@ -214,7 +222,9 @@ function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) 
   const state = normalizeAvatar(value);
   const previous = avatarRenders.get(container);
   const signature = JSON.stringify(state);
-  const viewBox = frame === 'face' ? avatarCanvas.faceBox : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`;
+  // The ponytail starts at y=0, above the usual face crop.
+  const faceBox = state.hair === 'ponytail' ? '317 -18 390 465' : avatarCanvas.faceBox;
+  const viewBox = frame === 'face' ? faceBox : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`;
   if (previous?.id === id && previous.signature === signature) {
     if (container.firstElementChild.getAttribute('viewBox') !== viewBox) container.firstElementChild.setAttribute('viewBox', viewBox);
     return;
@@ -226,9 +236,8 @@ function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) 
     </svg>`;
   }
   const svg = container.firstElementChild;
-  svg.setAttribute('viewBox', frame === 'face'
-    ? avatarCanvas.faceBox
-    : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`);
+  svg.setAttribute('viewBox', viewBox);
+  svg.setAttribute('data-hairstyle', state.hair);
   svg.setAttribute('aria-label', `Build a Fit avatar with ${state.skin} skin tone and ${wardrobeHair[state.hair].toLowerCase()}`);
   for (const group of svg.children) {
     const layer = group.dataset.avatarLayer;
