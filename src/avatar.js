@@ -12,6 +12,9 @@ const avatarLayerOrder = [
   'shoes', 'bottoms', 'clothing', 'outerwear', 'accessories', 'hair-roots', 'hair-front', 'earrings', 'hair-colour',
 ];
 
+// Deep Wave follows the shoulders before the long locks pass behind the outfit.
+const deepWaveShoulder = 'M0 302 H300 C355 302 381 287 420 257 Q512 218 604 257 C643 287 669 302 724 302 H1024';
+
 function avatarTextureSource(id, colour = 'Natural') {
   const original = avatarAssets[id].src;
   const coloured = colour === 'Natural' ? original : original.replace(hairstylePath, hairstylePath + `colours/${colour.replaceAll(' ', '-')}/`);
@@ -75,6 +78,10 @@ function avatarLayerMarkup(state, id, builder = false) {
     }
     return asset === 'braids-front' ? longKnotlessBraids(image, id, state.bodySize) : image;
   };
+  const frontHair = hairLayer(hairstyle.front);
+  const deepWave = state.hair === 'deep-wave';
+  const deepWaveFront = deepWave ? `<g clip-path="url(#${id}-wave-front)">${frontHair}</g>` : frontHair;
+  const deepWaveRear = deepWave ? `<g clip-path="url(#${id}-wave-rear)">${frontHair}</g>` : '';
   const { earrings, bag: bagId, ...accessories } = state.accessories;
   const bag = avatarAssets[bagId];
   const rearShoe = avatarAssets[state.shoes]?.rear;
@@ -104,6 +111,8 @@ function avatarLayerMarkup(state, id, builder = false) {
 
   return {
     definitions: `<defs>
+      ${deepWave ? `<clipPath id="${id}-wave-front"><path d="${deepWaveShoulder} V0 H0Z"/></clipPath>
+      <clipPath id="${id}-wave-rear"><path d="${deepWaveShoulder} V1536 H0Z"/></clipPath>` : ''}
       ${channels ? `<filter id="${id}-tone" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
         <feComponentTransfer>${channels.map(([slope, intercept], index) => {
           const channel = ['R', 'G', 'B'][index];
@@ -115,7 +124,7 @@ function avatarLayerMarkup(state, id, builder = false) {
         <rect x="${avatarCanvas.width - gripX - 115}" y="804" width="115" height="78"/>
       </clipPath>` : ''}
     </defs>`,
-    'hair-back': hairstyle.back ? hairLayer(hairstyle.back, hairFilter) : '',
+    'hair-back': (hairstyle.back ? hairLayer(hairstyle.back, hairFilter) : '') + deepWaveRear,
     'dress-rear': rearDress ? avatarImage(rearDress) : '',
     'shoes-rear': rearShoe ? avatarImage(rearShoe) : '',
     body: avatarImage(bodyAsset),
@@ -137,7 +146,7 @@ function avatarLayerMarkup(state, id, builder = false) {
         <g clip-path="url(#${id}-mobile-bag-grip)">${gripArt}</g>
       </g>` : bagArt),
     'hair-roots': hairstyle.roots ? avatarImage(hairstyle.roots, toneFilter) : '',
-    'hair-front': tintedTemples + hairLayer(hairstyle.front),
+    'hair-front': tintedTemples + deepWaveFront,
     earrings: selected({ earrings }),
     'hair-colour': state.colour === 'Natural' ? '' : `<defs><filter id="${id}-hair-tint" color-interpolation-filters="sRGB">
       <feColorMatrix type="saturate" values="0"/>
@@ -154,6 +163,7 @@ function avatarLayerMarkup(state, id, builder = false) {
 }
 
 const avatarRenders = new WeakMap();
+const pendingAvatarSwaps = new WeakMap();
 const avatarTextureCache = new Map();
 function trimAvatarTextureCache() {
   const mobile = typeof matchMedia === 'function' && matchMedia('(max-width: 650px)').matches;
@@ -165,15 +175,17 @@ function trimAvatarTextureCache() {
     avatarTextureCache.delete(oldest);
   }
 }
-function decodeAvatarTexture(url) {
+function decodeAvatarTexture(url, priority = 'auto') {
   if (avatarTextureCache.has(url)) {
     const entry = avatarTextureCache.get(url);
+    if (priority === 'high') entry.image.fetchPriority = priority;
     avatarTextureCache.delete(url);
     avatarTextureCache.set(url, entry);
     return entry.ready;
   }
   const image = new Image();
   image.decoding = 'async';
+  image.fetchPriority = priority;
   image.src = url;
   const entry = { image, bytes: 0, ready: null };
   entry.ready = image.decode().then(() => {
@@ -195,7 +207,7 @@ function prepareAvatarTextures(value) {
     avatarTextureSource(avatarAssets[asset].sprites?.[state.bodySize] ?? asset, state.colour));
   if (state.colour !== 'Natural' && ['buzz', 'curls', 'ponytail'].includes(state.hair)) urls.push(avatarTextureSource('temple-hair', state.colour));
   if (state.lipBase !== 'Natural') urls.push(avatarTextureSource('studio-lips', state.lipBase));
-  return Promise.all(urls.map(decodeAvatarTexture));
+  return Promise.all(urls.map(url => decodeAvatarTexture(url)));
 }
 
 let avatarWarmGeneration = 0;
@@ -226,22 +238,45 @@ function renderAvatar(container, value, { frame = 'full', id = 'avatar' } = {}) 
   const faceBox = state.hair === 'ponytail' ? '317 -18 390 465' : avatarCanvas.faceBox;
   const viewBox = frame === 'face' ? faceBox : `0 0 ${avatarCanvas.width} ${avatarCanvas.height}`;
   if (previous?.id === id && previous.signature === signature) {
+    pendingAvatarSwaps.delete(container);
     if (container.firstElementChild.getAttribute('viewBox') !== viewBox) container.firstElementChild.setAttribute('viewBox', viewBox);
     return;
   }
-  const layers = avatarLayerMarkup(state, id, Boolean(container.closest?.('.builder-stage')));
-  if (!previous || previous.id !== id) {
-    container.innerHTML = `<svg class="character-svg" xmlns="http://www.w3.org/2000/svg" role="img">
-      ${avatarLayerOrder.map(layer => `<g data-avatar-layer="${layer}"></g>`).join('')}
-    </svg>`;
+  const builder = Boolean(container.closest?.('.builder-stage'));
+  const layers = avatarLayerMarkup(state, id, builder);
+  const commit = () => {
+    pendingAvatarSwaps.delete(container);
+    if (!previous || previous.id !== id) {
+      container.innerHTML = `<svg class="character-svg" xmlns="http://www.w3.org/2000/svg" role="img">
+        ${avatarLayerOrder.map(layer => `<g data-avatar-layer="${layer}"></g>`).join('')}
+      </svg>`;
+    }
+    const svg = container.firstElementChild;
+    svg.setAttribute('viewBox', viewBox);
+    svg.setAttribute('data-hairstyle', state.hair);
+    svg.setAttribute('aria-label', `Build a Fit avatar with ${state.skin} skin tone and ${wardrobeHair[state.hair].toLowerCase()}`);
+    for (const group of svg.children) {
+      const layer = group.dataset.avatarLayer;
+      if (previous?.id !== id || previous.layers[layer] !== layers[layer]) group.innerHTML = layers[layer];
+    }
+    avatarRenders.set(container, { id, layers, signature });
+  };
+  const garmentLayers = ['body', 'body-skin', 'dress-rear', 'clothing', 'outerwear', 'bottoms'];
+  const changed = garmentLayers.filter(layer => previous?.layers[layer] !== layers[layer]);
+  if (!builder || previous?.id !== id || !changed.length) {
+    commit();
+    return;
   }
-  const svg = container.firstElementChild;
-  svg.setAttribute('viewBox', viewBox);
-  svg.setAttribute('data-hairstyle', state.hair);
-  svg.setAttribute('aria-label', `Build a Fit avatar with ${state.skin} skin tone and ${wardrobeHair[state.hair].toLowerCase()}`);
-  for (const group of svg.children) {
-    const layer = group.dataset.avatarLayer;
-    if (previous?.id !== id || previous.layers[layer] !== layers[layer]) group.innerHTML = layers[layer];
-  }
-  avatarRenders.set(container, { id, layers, signature });
+  const pending = pendingAvatarSwaps.get(container);
+  if (pending?.signature === signature && pending.viewBox === viewBox) return;
+  const swap = { signature, viewBox };
+  pendingAvatarSwaps.set(container, swap);
+  const imageURLs = new Set(changed.flatMap(layer =>
+    [...layers[layer].matchAll(/<image\s+href="([^"]+)"/g)].map(match => match[1])));
+  // Keep the current body and outfit visible until the replacement is decoded.
+  Promise.all([...imageURLs].map(url => decodeAvatarTexture(url, 'high'))).then(() => {
+    if (pendingAvatarSwaps.get(container) === swap && container.isConnected) commit();
+  }).catch(() => {
+    if (pendingAvatarSwaps.get(container) === swap) pendingAvatarSwaps.delete(container);
+  });
 }

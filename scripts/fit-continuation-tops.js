@@ -11,7 +11,7 @@ const placements = [
   ['Blue strapless bow top', 346, 280, 270],
   ['Cream printed wrap blouse', 248, 592, 499],
   ['Cream slogan long sleeve top', 269, 592, 481],
-  ['Olive striped off shoulder top', 279, 590, 462],
+  null, // Retired wardrobe #13.
   ['Blue striped button blouse', 246, 602, 507],
   ['Pink bow blouse', 241, 618, 551],
   ['Burgundy lace tie front top', 285, 361, 315],
@@ -19,19 +19,21 @@ const placements = [
   ['Rose fitted long sleeve top', 258, 602, 494],
   ['Brown ring halter top', 243, 248, 357],
   ['Black floral bell sleeve blouse', 258, 610, 489],
-  ['Ivory fitted tee', 266, 373, 329],
+  null, // Retired wardrobe #21.
   ['Taupe fitted jacket top', 250, 596, 532],
-  ['Pink ruched tie front top', 247, 604, 504],
-  ['Yellow knit button top', 262, 389, 325],
+  null, // Retired wardrobe #23.
+  ['Yellow knit button top', 262, 389, 369],
   ['Black fitted polo', 249, 390, 356],
   ['Burgundy wrap blouse', 272, 558, 435],
 ];
 
-module.exports = function fitContinuationTops(refs, output, ffmpeg) {
+module.exports = function fitContinuationTops(refs, output, ffmpeg, selectedNumbers, selectedSizes) {
   const manifest = JSON.parse(fs.readFileSync(path.join(refs, 'continuation.json'), 'utf8').replace(/^\uFEFF/, ''));
   if (manifest.length !== placements.length) throw Error('Continuation artwork and catalog counts differ');
   const raw = ['-f', 'rawvideo', '-pix_fmt', 'rgba'];
   return manifest.map(({ productId, url, reference }, index) => {
+    if (index === 1 || placements[index] === null) return null;
+    if (selectedNumbers && !selectedNumbers.includes(index + 10)) return null;
     const [name, y, width, height] = placements[index];
     const slug = 'temu-top-' + productId.toLowerCase();
     const original = path.join(refs, `original-top-${index+1}.png`);
@@ -80,7 +82,8 @@ module.exports = function fitContinuationTops(refs, output, ffmpeg) {
       const shoulderSensitiveTop = index >= 15;
       const sizeFactor = shoulderSensitiveTop && size === 'large' ? 1 : factor;
       const fittedWidth = Math.round(width*sizeFactor);
-      return {size, box:[(1024-fittedWidth)/2,y,fittedWidth,height],
+      const shoulderLift = size !== 'large' && [4,14].includes(index) ? 9 : 0;
+      return {size, box:[(1024-fittedWidth)/2,y-shoulderLift,fittedWidth,height+shoulderLift],
         body:path.resolve(output,'..','tube-base-'+size+'.webp'),
         output:path.join(working,size+'.webp')};
     });
@@ -89,9 +92,10 @@ module.exports = function fitContinuationTops(refs, output, ffmpeg) {
       const sourcePng = ffmpeg([...raw,'-s',bitmapWidth+'x'+bitmapHeight,'-i','pipe:0','-c:v','png','-f','image2pipe','pipe:1'],cropped);
       fs.writeFileSync(pixels,sourcePng);
       for (const entry of sizes) {
+        if (selectedSizes && !selectedSizes.includes(entry.size)) continue;
         execFileSync(process.env.BUILD_A_FIT_PYTHON || 'python', [
           path.join(__dirname,'envelope.py'),entry.body,pixels,entry.output,
-          '--box',...entry.box.map(v=>String(Math.round(v))),
+          '--piece',String(index+10),'--size',entry.size,'--box',...entry.box.map(v=>String(Math.round(v))),
         ]);
         const bitmap = fs.readFileSync(entry.output).toString('base64');
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536"><image width="1024" height="1536" href="data:image/webp;base64,'+bitmap+'"/></svg>';
@@ -101,10 +105,10 @@ module.exports = function fitContinuationTops(refs, output, ffmpeg) {
       for (const file of [pixels,...sizes.map(entry=>entry.output)]) if (fs.existsSync(file)) fs.unlinkSync(file);
       fs.rmdirSync(working);
     }
-    fs.writeFileSync(path.join(output, slug+'-thumbnail.svg'),
+    if (!selectedSizes) fs.writeFileSync(path.join(output, slug+'-thumbnail.svg'),
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bitmapWidth} ${bitmapHeight}"><image width="${bitmapWidth}" height="${bitmapHeight}" href="data:image/webp;base64,${thumbnail}"/></svg>`);
     return {id:slug, slug, name, productId, url, reference:hasOriginal ? path.basename(original) : reference,
-      retailer:'Temu', affiliate:true, artVersion: 'envelope-1'};
-  });
+      retailer:'Temu', affiliate:true, wardrobeNumber:index+10, artVersion: [2,3,8].includes(index) ? 'cuffs-2' : ([4,14].includes(index) ? 'fit-3' : 'numbered-2')};
+  }).filter(Boolean);
 };
 

@@ -35,6 +35,18 @@ const home = `
 
 const wardrobeCategories = [...closetCategories, { id: 'hair', label: 'Hair' }, { id: 'lips', label: 'Lips' }];
 const wearablePieces = Object.entries(avatarAssets).filter(([, asset]) => asset.closetCategory);
+// Reference numbers follow registration order within each wardrobe category.
+const pieceNumbers = new Map();
+const categoryCounts = new Map();
+for (const [id, { closetCategory }] of wearablePieces) {
+  const number = avatarAssets[id].wardrobeNumber ?? ((categoryCounts.get(closetCategory) || 0) + 1);
+  categoryCounts.set(closetCategory, number);
+  pieceNumbers.set(id, number);
+}
+// Keep the saved asset IDs stable while numbering the visible Tops grid.
+wearablePieces.filter(([, piece]) => piece.closetCategory === 'tops')
+  .sort(([a], [b]) => pieceNumbers.get(a) - pieceNumbers.get(b))
+  .forEach(([id], index) => pieceNumbers.set(id, index + 1));
 const accessoryFilters = {
   earrings: { label: 'Earrings', description: 'Studs, hoops and drops', icon: 'M7 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM7 6v4m10-4v4M7 10c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Zm10 0c-2 3-4 5-4 7a4 4 0 0 0 8 0c0-2-2-4-4-7Z' },
   necklace: { label: 'Neck Pieces', description: 'Necklaces, chokers and pendants', icon: 'M4 4c0 7 4 11 8 11s8-4 8-11M12 15l-3 3 3 4 3-4-3-3Z' },
@@ -106,17 +118,23 @@ function wardrobePreview(builder, items, mode) {
   </section>`;
 }
 function renderClosetPieces(categoryId, builder, equipped = {}, accessoryFilter) {
-  return wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId &&
-    (categoryId !== 'accessories' || accessoryType(piece) === accessoryFilter)).map(([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
+  const pieces = wearablePieces.filter(([, piece]) => piece.closetCategory === categoryId &&
+    (categoryId !== 'accessories' || accessoryType(piece) === accessoryFilter));
+  if (categoryId === 'tops') {
+    pieces.sort(([a], [b]) => pieceNumbers.get(a) - pieceNumbers.get(b));
+  }
+  const renderCard = ([id, piece]) => `<article class="wardrobe-cutout wearable-piece">
+    <span class="piece-number">#${pieceNumbers.get(id)}</span>
     ${builder
       ? `<button type="button" data-try-piece="${id}" aria-label="${piece.name}" aria-pressed="${equippedPiece(equipped, piece) === id}"><img src="${piece.thumbnail}" alt="" loading="lazy" decoding="async"></button>`
       : `<img src="${piece.thumbnail}" alt="${piece.name}">`}
-    <a class="wardrobe-product-link" href="${piece.affiliate && affiliateLinkTestEnabled() ? '#affiliate-test' : piece.url}" target="_blank" rel="${piece.affiliate ? 'sponsored noopener' : 'noopener noreferrer'}" ${piece.affiliate ? `data-affiliate-link data-product-id="${piece.productId}" data-affiliate-url="${piece.url}"` : ''} aria-label="Shop the ${piece.name.toLowerCase()} at ${piece.retailer ?? 'SHEIN'}" title="Open shopping link">
+    ${piece.url ? `<a class="wardrobe-product-link" href="${piece.affiliate && affiliateLinkTestEnabled() ? '#affiliate-test' : piece.url}" target="_blank" rel="${piece.affiliate ? 'sponsored noopener' : 'noopener noreferrer'}" ${piece.affiliate ? `data-affiliate-link data-product-id="${piece.productId}" data-affiliate-url="${piece.url}"` : ''} aria-label="Shop the ${piece.name.toLowerCase()} at ${piece.retailer ?? 'SHEIN'}" title="Open shopping link">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M10 13.5a4 4 0 0 0 5.7 0l4-4a4 4 0 0 0-5.7-5.7l-2.2 2.2m.2 4.5a4 4 0 0 0-5.7 0l-4 4a4 4 0 0 0 5.7 5.7l2.2-2.2"/>
       </svg>
-    </a>
-  </article>`).join('');
+    </a>` : ''}
+  </article>`;
+  return pieces.map(renderCard).join('');
 }
 
 function appendSavedClosetPieces(container, items, editable, equipped) {

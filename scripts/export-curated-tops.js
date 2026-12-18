@@ -237,9 +237,9 @@ for (const [slug,cutout] of Object.entries(paintedCutouts)) {
       }
     }
     const render = (box, thumbnail = false) => {
-      const format = cutout.outline ? 'webp' : 'png';
-      const resize = cutout.outline && thumbnail ? ['-vf', 'scale=144:-1'] : [];
-      const encoder = cutout.outline ? ['-c:v','libwebp','-quality','82'] : ['-c:v','png'];
+      const format = 'webp';
+      const resize = thumbnail ? ['-vf', 'scale=160:160:force_original_aspect_ratio=decrease'] : [];
+      const encoder = ['-c:v','libwebp','-quality',thumbnail ? '85' : '91'];
       const bitmap = ffmpeg([...raw,'-s',w+'x'+h,'-i','pipe:0',...resize,...encoder,'-f','image2pipe','pipe:1'],pixels);
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><image x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" href="data:image/${format};base64,${bitmap.toString('base64')}"/></svg>`;
     };
@@ -247,11 +247,16 @@ for (const [slug,cutout] of Object.entries(paintedCutouts)) {
     if(size==='medium') fs.writeFileSync(path.join(output,slug+'-thumbnail.svg'),render(cutout.thumbnail,true));
   }
 }
+for (const size of Object.keys(fits)) {
+  execFileSync(process.env.BUILD_A_FIT_PYTHON || 'python', [path.join(__dirname,'refine_curated.py'),
+    path.join(output,'brown-striped-crochet-top-'+size+'.svg'),path.join(output,'..','tube-base-'+size+'.webp')]);
+}
+catalog.find(p=>p.slug==='brown-striped-crochet-top').artVersion='numbered-2';
 catalog.push(...require('./fit-continuation-tops')(refs, output, ffmpeg));
 fs.writeFileSync(path.join(root,'character-concepts/temu-tops/catalog.json'), JSON.stringify(catalog,null,2));
-const registration = `// Curated tops from local user-supplied references. Never resolve affiliate URLs.\nconst curatedTemuTops = ${JSON.stringify(catalog,null,2)};\nfor (const piece of curatedTemuTops) {\n  const sprites = {};\n  for (const [size,key] of [['small','S'],['medium','M'],['large','L']]) {\n    const sprite = piece.id+'-'+size; sprites[key]=sprite;\n    avatarAssets[sprite]={src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'};\n  }\n  avatarAssets[piece.id]={...piece,category:'clothing',slot:'top',layer:'clothing',closetCategory:'tops',bodySizes:['S','M','L'],sprites,thumbnail:dressUpAvatarPath+'temu-tops/'+piece.slug+'-thumbnail.svg'};\n}\n`;
+const registration = `// Curated tops from local user-supplied references. Never resolve affiliate URLs.\nconst curatedTemuTops = ${JSON.stringify(catalog,null,2)};\nfor (const piece of curatedTemuTops) {\n  const sprites = {};\n  for (const [size,key] of [['small','S'],['medium','M'],['large','L']]) {\n    const sprite = piece.id+'-'+size; sprites[key]=sprite;\n    avatarAssets[sprite]={src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'};\n  }\n  avatarAssets[piece.id]={...piece,category:'clothing',slot:'top',layer:'clothing',closetCategory:'tops',bodySizes:['S','M','L'],sprites,thumbnail:dressUpAvatarPath+'temu-tops/'+piece.slug+'-thumbnail.svg?v=10'};\n}\n`;
 const rasterRegistration = registration
   .replace('// Curated tops from local user-supplied references. Never resolve affiliate URLs.\n', `// Curated tops from local user-supplied references. Never resolve affiliate URLs.\nconst curatedTopPaintedCutouts = ${JSON.stringify(Object.keys(paintedCutouts))};\n`)
-  .replace("    avatarAssets[sprite]={src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'};", "    const painted = curatedTopPaintedCutouts.includes(piece.slug);\n    avatarAssets[sprite] = painted\n      ? { src: dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg?v=9' }\n      : { src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'+(piece.artVersion?'?v='+piece.artVersion:'') };");
+  .replace("    avatarAssets[sprite]={src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'};", "    const painted = curatedTopPaintedCutouts.includes(piece.slug);\n    avatarAssets[sprite] = painted\n      ? { src: dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg?v=10' }\n      : { src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'+(piece.artVersion?'?v='+piece.artVersion:'') };");
 fs.writeFileSync(path.join(root,'src/curated-tops.js'),rasterRegistration);
 console.log(`Exported ${catalog.length} tops in three sizes with thumbnails. Affiliate URLs were read locally only.`);

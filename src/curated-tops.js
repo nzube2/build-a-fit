@@ -79,7 +79,8 @@ const curatedTemuTops = [
     "url": "https://share.temu.com/VOOEPqtwolB",
     "reference": "image10.png",
     "retailer": "Temu",
-    "affiliate": true
+    "affiliate": true,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-cj3317276",
@@ -90,18 +91,8 @@ const curatedTemuTops = [
     "reference": "original-top-1.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
-  },
-  {
-    "id": "temu-top-pn6848632",
-    "slug": "temu-top-pn6848632",
-    "name": "Cream printed wrap blouse",
-    "productId": "PN6848632",
-    "url": "https://share.temu.com/35awpCT3K4B",
-    "reference": "original-top-2.png",
-    "retailer": "Temu",
-    "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 10,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-6kmgg507x4",
@@ -112,18 +103,8 @@ const curatedTemuTops = [
     "reference": "original-top-3.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
-  },
-  {
-    "id": "temu-top-13mw563w73",
-    "slug": "temu-top-13mw563w73",
-    "name": "Olive striped off shoulder top",
-    "productId": "13MW563W73",
-    "url": "https://share.temu.com/oPW1egXsADB",
-    "reference": "original-top-4.png",
-    "retailer": "Temu",
-    "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 12,
+    "artVersion": "cuffs-2"
   },
   {
     "id": "temu-top-2gmwq6g57k",
@@ -134,7 +115,8 @@ const curatedTemuTops = [
     "reference": "original-top-5.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 14,
+    "artVersion": "fit-3"
   },
   {
     "id": "temu-top-78m7w5qxv6",
@@ -145,7 +127,8 @@ const curatedTemuTops = [
     "reference": "original-top-6.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 15,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-1xmg163vvv",
@@ -156,7 +139,8 @@ const curatedTemuTops = [
     "reference": "continuation-7.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 16,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-15mxq6xgw9",
@@ -167,7 +151,8 @@ const curatedTemuTops = [
     "reference": "continuation-8.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 17,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-37mw368k85",
@@ -178,7 +163,8 @@ const curatedTemuTops = [
     "reference": "continuation-9.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 18,
+    "artVersion": "cuffs-2"
   },
   {
     "id": "temu-top-xw6527196",
@@ -189,7 +175,8 @@ const curatedTemuTops = [
     "reference": "continuation-10.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 19,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-ue2707480",
@@ -200,18 +187,8 @@ const curatedTemuTops = [
     "reference": "original-top-11.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
-  },
-  {
-    "id": "temu-top-1km0668k2v",
-    "slug": "temu-top-1km0668k2v",
-    "name": "Ivory fitted tee",
-    "productId": "1KM0668K2V",
-    "url": "https://share.temu.com/pLwvTUJf6yB",
-    "reference": "original-top-12.png",
-    "retailer": "Temu",
-    "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 20,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-38m286796k",
@@ -222,18 +199,8 @@ const curatedTemuTops = [
     "reference": "original-top-13.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
-  },
-  {
-    "id": "temu-top-vh9700284",
-    "slug": "temu-top-vh9700284",
-    "name": "Pink ruched tie front top",
-    "productId": "VH9700284",
-    "url": "https://share.temu.com/5nMWpsTcJKB",
-    "reference": "original-top-14.png",
-    "retailer": "Temu",
-    "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 22,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-gc11515652",
@@ -244,7 +211,8 @@ const curatedTemuTops = [
     "reference": "original-top-15.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 24,
+    "artVersion": "fit-3"
   },
   {
     "id": "temu-top-g1m855297k",
@@ -255,7 +223,8 @@ const curatedTemuTops = [
     "reference": "continuation-16.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 25,
+    "artVersion": "numbered-2"
   },
   {
     "id": "temu-top-26m406v380",
@@ -266,7 +235,8 @@ const curatedTemuTops = [
     "reference": "continuation-17.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "envelope-1"
+    "wardrobeNumber": 26,
+    "artVersion": "numbered-2"
   }
 ];
 for (const piece of curatedTemuTops) {
@@ -275,8 +245,8 @@ for (const piece of curatedTemuTops) {
     const sprite = piece.id+'-'+size; sprites[key]=sprite;
     const painted = curatedTopPaintedCutouts.includes(piece.slug);
     avatarAssets[sprite] = painted
-      ? { src: dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg?v=9' }
+      ? { src: dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg?v=10' }
       : { src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'+(piece.artVersion?'?v='+piece.artVersion:'') };
   }
-  avatarAssets[piece.id]={...piece,category:'clothing',slot:'top',layer:'clothing',closetCategory:'tops',bodySizes:['S','M','L'],sprites,thumbnail:dressUpAvatarPath+'temu-tops/'+piece.slug+'-thumbnail.svg'};
+  avatarAssets[piece.id]={...piece,category:'clothing',slot:'top',layer:'clothing',closetCategory:'tops',bodySizes:['S','M','L'],sprites,thumbnail:dressUpAvatarPath+'temu-tops/'+piece.slug+'-thumbnail.svg?v=10'};
 }
