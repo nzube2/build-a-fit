@@ -21,9 +21,9 @@ for (const [wardrobeNumber, name, url, productId] of studioFinds) {
   for (const [key,size] of [['S','small'],['M','medium'],['L','large']]) {
     sprites[key] = id + '-' + size;
     const spriteVersion = wardrobeNumber === 36 && size === 'large' ? '?v=generated-3' : version;
-    avatarAssets[sprites[key]] = { src: prefix + size + '.webp' + spriteVersion };
+    avatarAssets[sprites[key]] = { src: prefix + size + '.webp' + (spriteVersion || '?v=1') + '&edge=1' };
   }
   avatarAssets[id] = {name, wardrobeNumber, url, productId, category:'clothing',
     slot:'top', layer:'clothing', closetCategory:'tops', bodySizes:['S','M','L'],
-    sprites, thumbnail:prefix+'thumb.webp'+version};
+    sprites, thumbnail:prefix+'thumb.webp'+(version || '?v=1')+'&edge=1'};
 }

@@ -111,7 +111,7 @@ function avatarLayerMarkup(state, id, builder = false) {
 
   return {
     definitions: `<defs>
-      ${deepWave ? `<clipPath id="${id}-wave-front"><path d="${deepWaveShoulder} V0 H0Z"/></clipPath>
+      ${deepWave ? `<clipPath id="${id}-wave-front"><path transform="translate(0 4)" d="${deepWaveShoulder} V0 H0Z"/></clipPath>
       <clipPath id="${id}-wave-rear"><path d="${deepWaveShoulder} V1536 H0Z"/></clipPath>` : ''}
       ${channels ? `<filter id="${id}-tone" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
         <feComponentTransfer>${channels.map(([slope, intercept], index) => {

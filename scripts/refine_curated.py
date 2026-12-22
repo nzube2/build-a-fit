@@ -191,8 +191,64 @@ def seal_cuff_openings(image, body):
     return result
 
 
+def close_piece22_small_right_wrist(image, body):
+    """Let the small taupe sleeve meet the avatar's viewer-right wrist."""
+    h, w = image.shape[:2]
+    cloth = image[:, :, 3] > 185
+    body_mask = body[:, :, 3] > 120
+    source_left = np.full(h, np.nan, dtype=np.float32)
+    source_right = np.full(h, np.nan, dtype=np.float32)
+    target_left = np.full(h, np.nan, dtype=np.float32)
+    target_right = np.full(h, np.nan, dtype=np.float32)
+    details = np.zeros((h,w), dtype=bool)
+    mid = w//2
+
+    # Stretch the actual sleeve panel to the wrist contour and keep the narrow
+    # lace details on top, rather than painting over the gap with flat colour.
+    for y in range(730, min(746, h)):
+        body_runs = spans(body_mask[y])
+        if not body_runs: continue
+        wrist = body_runs[-1]
+        panels = [run for run in spans(cloth[y])
+                  if run[0] > mid and run[1]-run[0] >= 15]
+        if not panels: continue
+        panel = min(panels, key=lambda run: abs(np.mean(run)-np.mean(wrist)))
+        if abs(np.mean(panel)-np.mean(wrist)) > 42: continue
+        source_left[y],source_right[y] = panel
+        target_left[y],target_right[y] = max(0,wrist[0]-4),min(w-1,wrist[1]+4)
+        for a,b in spans(cloth[y]):
+            if a > mid and b-a < 15:
+                details[y,a:b+1] = True
+
+    valid = np.flatnonzero(np.isfinite(source_left))
+    if valid.size < 4:
+        return image
+    rows = np.arange(h)
+    for edges in (source_left,source_right,target_left,target_right):
+        edges[:] = np.interp(rows,valid,edges[valid])
+    for edges in (source_left,source_right,target_left,target_right):
+        edges[:] = gaussian_filter1d(edges,1.5)
+
+    mx, my = np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32))
+    for y in range(730, min(746,h)):
+        x0=int(round(target_left[y])); x1=int(round(target_right[y]))
+        if x1 <= x0: continue
+        mx[y,x0:x1+1]=np.linspace(source_left[y],source_right[y],x1-x0+1,dtype=np.float32)
+
+    rgba=image.astype(np.float32)/255
+    rgba[:,:,:3]*=rgba[:,:,3:4]
+    fitted=cv2.remap(rgba,mx,my,cv2.INTER_LINEAR)
+    # Reapply the original tie pixels over the stretched fabric.
+    a=image[:,:,3:4].astype(np.float32)/255
+    original=np.dstack((image[:,:,:3].astype(np.float32)/255*a,a))
+    overlaid=original+fitted*(1-a)
+    fitted=np.where(details[:,:,None],overlaid,fitted)
+    fitted[:,:,:3]/=np.maximum(fitted[:,:,3:4],1e-7)
+    return np.uint8(np.clip(fitted*255+.5,0,255))
+
+
 def wrap_wrist_cuffs(image, body, number):
-    """Register each cuff to its wrist and adjust the olive sleeve contours."""
+    """Shape long-sleeve ends to the avatar's wrist angle and overlap."""
     h, w = image.shape[:2]
     yy, xx = np.indices((h,w), dtype=np.float32)
     mid = w//2
@@ -200,20 +256,45 @@ def wrap_wrist_cuffs(image, body, number):
     px = image.astype(np.float32)/255
     px[:, :, :3] *= px[:, :, 3:4]
     map_y = yy.copy()
+    cuff_edges = []
     for side, columns in enumerate((slice(0,mid-110), slice(mid+110,w))):
         rows = np.flatnonzero((image[:, columns, 3] > 185).sum(axis=1) >= 5)
         if not rows.size or rows[-1] < 685:
             continue
         end = rows[-1]
-        widths = []
-        for row in range(728,744):
+        wrist_rows = []
+        # The avatar's hand transition is consistently around these rows;
+        # using the wider hand silhouette lower down would place the cuff on
+        # the palm (and the narrow forearm above it would leave a gap).
+        for row in range(728, 744):
             parts = spans(skin[row])
-            a,b = parts[0 if side == 0 else -1]
-            widths.append(b-a)
-        wrist = 728 + int(np.argmin(widths))
-        target = wrist + 10
+            if parts:
+                a,b = parts[0 if side == 0 else -1]
+                wrist_rows.append((row, a, b))
+        if not wrist_rows:
+            continue
+        # The narrowest point around the wrist locates the hand transition.
+        wrist, a, b = min(wrist_rows, key=lambda item: item[2]-item[1])
+        center = (a+b)/2
+
+        # Estimate the forearm axis from row centers immediately above the
+        # cuff. A perpendicular cuff line follows the avatar's wrist angle.
+        axis = []
+        for row in range(max(650, wrist-66), wrist-6):
+            parts = spans(skin[row])
+            if parts:
+                lo, hi = parts[0 if side == 0 else -1]
+                width = hi-lo+1
+                if 10 <= width <= 92:
+                    axis.append((row, (lo+hi)/2))
+        slope = float(np.polyfit([p[0] for p in axis], [p[1] for p in axis], 1)[0]) if len(axis) >= 8 else 0.
+        # Move the edge a few pixels onto the hand to prevent a visible gap.
+        target = wrist + 7 - slope*(xx[:, columns]-center)
+        target = np.clip(target, wrist-3, wrist+17)
+        target = np.broadcast_to(target, (h, target.shape[1]))
         depth = np.clip((yy[:, columns]-645)/(target-645), 0, 1)
         map_y[:, columns] += (end-target)*depth
+        cuff_edges.append((side, columns, end, wrist, center, slope))
     px = cv2.remap(px, xx, map_y, cv2.INTER_LINEAR)
 
     offsets = np.zeros_like(xx)
@@ -245,6 +326,18 @@ def wrap_wrist_cuffs(image, body, number):
             if right-left > 6:
                 offsets[y,cols] = np.interp(xx[y,cols],[0,left,right,w-1],[0,a-left,b-right,0])
     px = cv2.remap(px,xx+gaussian_filter1d(offsets,4,axis=0),yy,cv2.INTER_LINEAR)
+
+    # Preserve the source fabric and its details while adding a very slight
+    # eased ripple to the cuff edge. This breaks the rigid, straight opening
+    # without painting a new band over the garment's original texture.
+    for side, columns, end, wrist, center, slope in cuff_edges:
+        x0 = 0 if side == 0 else mid+110
+        x1 = mid-110 if side == 0 else w
+        edge = wrist + 7 - slope*(np.arange(x0,x1,dtype=np.float32)-center)
+        ripple = 1.1*np.sin((np.arange(x0,x1,dtype=np.float32)-center)*.115)
+        local = (yy[:,x0:x1] >= (edge[None,:]+ripple[None,:]-7)) & (yy[:,x0:x1] <= (edge[None,:]+ripple[None,:]+1))
+        shade = np.where(yy[:,x0:x1] < edge[None,:]+ripple[None,:]-3, .985, 1.0)
+        px[:,x0:x1,:3] *= np.where(local, shade, 1.0)[:,:,None]
     px[:, :, :3] /= np.maximum(px[:, :, 3:4], 1e-7)
     return seal_cuff_openings(np.uint8(np.clip(px*255+.5,0,255)), body)
 
@@ -280,10 +373,23 @@ def refine(image, body, number, size=None):
         for k,d in [(0,-1),(1,1)]:
             sleeve=ink[0 if k==0 else -1]
             arm=skin[0 if k==0 else -1]
+            if number == 22 and size == 'small' and k == 1:
+                # The small sleeve has dangling tie runs beside the cuff.
+                # Register the broad fabric panel to the arm instead of
+                # treating the outermost tie as the sleeve boundary.
+                arm_center=np.mean(arm)
+                panels=[run for run in ink if run[0]>w//2 and run[1]-run[0]>=15]
+                if panels:
+                    sleeve=min(panels,key=lambda run:abs(np.mean(run)-arm_center))
             if sleeve==center or len(skin)<3 or sleeve[1]-sleeve[0]<15: continue
             if abs(np.mean(arm)-np.mean(sleeve))>65: continue
             ease=3 if number==14 else (7 if number in [13,20,22] else (4 if number in [21,23] else 2))
             blend=np.clip((y-428)/72,0,1) * (1 if number in [18,23] else .62)
+            if number == 22 and size == 'small' and k == 1:
+                # The small pose needs the same wrist-edge overlap as M/L.
+                # Keep the adjustment local to the viewer-right wrist band.
+                wrist_band = np.clip((y-690)/20,0,1) * np.clip((765-y)/12,0,1)
+                blend = max(blend, wrist_band)
             for edge in (0,1):
                 a=sleeve[edge]
                 add(a,a+blend*np.clip(arm[edge]+(-1,1)[edge]*ease-a,-40,40))
@@ -310,6 +416,8 @@ def refine(image, body, number, size=None):
         result = repair_piece23_sleeves(result, body)
     if number == 18 or (number == 13 and size in ('small','medium')):
         result = wrap_wrist_cuffs(result, body, number)
+    if number == 22 and size == 'small':
+        result = close_piece22_small_right_wrist(result, body)
     return result
 
 

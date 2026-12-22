@@ -108,7 +108,7 @@ module.exports = function fitContinuationTops(refs, output, ffmpeg, selectedNumb
     if (!selectedSizes) fs.writeFileSync(path.join(output, slug+'-thumbnail.svg'),
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bitmapWidth} ${bitmapHeight}"><image width="${bitmapWidth}" height="${bitmapHeight}" href="data:image/webp;base64,${thumbnail}"/></svg>`);
     return {id:slug, slug, name, productId, url, reference:hasOriginal ? path.basename(original) : reference,
-      retailer:'Temu', affiliate:true, wardrobeNumber:index+10, artVersion: [2,3,8].includes(index) ? 'cuffs-2' : ([4,14].includes(index) ? 'fit-3' : 'numbered-2')};
+      retailer:'Temu', affiliate:true, wardrobeNumber:index+10, artVersion: [2,8].includes(index) ? 'cuffs-3' : (index === 12 ? 'numbered-3' : ([4,14].includes(index) ? 'fit-3' : 'numbered-2'))};
   }).filter(Boolean);
 };
 

@@ -19,7 +19,6 @@ const home = `
   <section class="outfits" aria-labelledby="saved">
     <div class="section-heading">
       <div><h2 id="saved">Saved outfits</h2><p>Sample looks for your future collection.</p></div>
-      <a class="text-link" href="#canvas">View Canvas</a>
     </div>
     <div class="looks">
       <article><div class="look look-olive" aria-hidden="true"><i class="tee"></i><i class="trousers"></i><i class="bag"></i></div><h3>Saturday Runaround</h3></article>
@@ -77,7 +76,8 @@ const wardrobeCategoryDetails = {
 };
 
 function wardrobePreview(builder, items, mode) {
-  const categories = wardrobeCategories.map(({ id, label }) => {
+  const visibleCategories = builder ? wardrobeCategories : closetCategories;
+  const categories = visibleCategories.map(({ id, label }) => {
     const count = id === 'hair' ? Object.keys(wardrobeHair).length : items.filter(piece => piece.category === id).length +
       wearablePieces.filter(([, piece]) => piece.closetCategory === id).length;
     const control = `type="button" data-category="${id}" aria-pressed="${id === 'tops'}" aria-controls="wardrobe-pieces"`;
@@ -99,7 +99,7 @@ function wardrobePreview(builder, items, mode) {
       </button>
       <span class="builder-category-tip" id="accessory-tip-${id}" role="tooltip"><strong>${label}</strong><span>${description}</span></span>
     </div>`).join('')}
-  </div><div id="wardrobe-pieces" class="wardrobe-pieces" aria-live="polite"></div>`;
+  </div><div id="wardrobe-pieces" class="wardrobe-pieces${builder ? '' : ' closet-paged-grid'}" aria-live="polite"></div>`;
   return `<section class="wardrobe${builder ? ' builder-wardrobe' : ''}" aria-labelledby="wardrobe-title">
     <h2 id="wardrobe-title">${builder ? 'Wardrobe preview' : 'Your wardrobe'}</h2>
     ${builder ? '<p>Try on clothes or switch hairstyles.</p>' : ''}
@@ -114,7 +114,7 @@ function wardrobePreview(builder, items, mode) {
         </button>
         <h3 data-builder-category-heading>Tops</h3>${pieces}
       </div>
-    </div>` : `<div class="wardrobe-filters" role="group" aria-label="Closet categories">${categories}</div>${pieces}`}
+    </div>` : `<div class="wardrobe-filters" role="group" aria-label="Closet categories">${categories}</div>${pieces}<nav class="closet-pagination" aria-label="Closet pages" data-closet-pagination hidden></nav>`}
   </section>`;
 }
 function renderClosetPieces(categoryId, builder, equipped = {}, accessoryFilter) {
@@ -208,7 +208,7 @@ function appendSavedClosetPieces(container, items, editable, equipped) {
 
 const placeholder = (title, description) => `
   <section class="placeholder">
-    <span class="status">Coming later</span>
+    <span class="status">Coming soon</span>
     <h1>${title}</h1>
     <p>${description}</p>
     <a class="button" href="#home">Back to Home</a>
@@ -228,10 +228,21 @@ const views = {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
           Reset
         </button>
+        <button type="button" class="button builder-done" data-builder-done>Done</button>
+        <dialog class="outfit-dialog" aria-labelledby="outfit-ready">
+          <form method="dialog"><button class="outfit-close" aria-label="Close outfit options"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button></form>
+          <h2 id="outfit-ready">Your outfit is ready!</h2>
+          <div class="outfit-actions">
+            <button type="button" class="button" data-shop-outfit aria-controls="outfit-shop-links" aria-expanded="false">Shop Outfit</button>
+            <button type="button" class="button secondary" disabled>Save to Canvas</button>
+          </div>
+          <div id="outfit-shop-links" data-outfit-links hidden></div>
+          <p role="status" data-outfit-status></p>
+        </dialog>
       </figure>
     </div>
   ` },
-  canvas: { title: 'Canvas', content: placeholder('Canvas', 'Your saved outfits will live here. You’ll be able to revisit each look and open retailer links for its pieces.') },
+  canvas: { title: 'Canvas', content: placeholder('Canvas', 'Your saved outfits will appear here.') },
   profile: { title: 'Profile', content: '<section class="placeholder"><h1>Profile</h1><p>Manage the base avatar you use across the studio.</p><a class="button" href="#settings">Avatar Settings</a> <a class="button secondary" href="#account">Account &amp; backup</a></section>' },
 };
 

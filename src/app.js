@@ -4,6 +4,47 @@ const navigation = document.querySelectorAll('nav a');
 const menuToggle = document.querySelector('.menu-toggle');
 const sidebar = menuToggle.closest('.sidebar');
 
+let uiAudioContext;
+function playUiSound(kind = 'click') {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  try {
+    uiAudioContext ??= new AudioContext();
+    if (uiAudioContext.state === 'suspended') void uiAudioContext.resume();
+    const now = uiAudioContext.currentTime;
+    const notes = kind === 'done' ? [[660, 0], [880, .11], [1100, .22]]
+      : kind === 'wear' ? [[560, 0], [760, .075]]
+      : kind === 'remove' ? [[460, 0], [340, .075]]
+      : [[520, 0]];
+    const celebratory = kind === 'done';
+    for (const [frequency, delay] of notes) {
+      const oscillator = uiAudioContext.createOscillator();
+      const gain = uiAudioContext.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, now + delay);
+      gain.gain.setValueAtTime(.0001, now + delay);
+      gain.gain.exponentialRampToValueAtTime(celebratory ? .12 : .075, now + delay + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + delay + (celebratory ? .19 : .09));
+      oscillator.connect(gain);
+      gain.connect(uiAudioContext.destination);
+      oscillator.start(now + delay);
+      oscillator.stop(now + delay + (celebratory ? .2 : .1));
+    }
+  } catch {
+    // Audio is optional; keep the interface usable if the browser blocks it.
+  }
+}
+
+document.addEventListener('click', event => {
+  const control = event.target.closest('button, a, input[type="checkbox"], input[type="radio"]');
+  if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return;
+  const kind = control.matches('[data-builder-done]') ? 'done'
+    : control.hasAttribute('data-try-piece')
+      ? (control.getAttribute('aria-pressed') === 'true' ? 'remove' : 'wear')
+      : 'click';
+  playUiSound(kind);
+}, true);
+
 menuToggle.addEventListener('click', () => {
   menuToggle.setAttribute('aria-expanded', String(menuToggle.getAttribute('aria-expanded') !== 'true'));
 });
@@ -182,6 +223,33 @@ function focusView() {
   main.focus({ preventScroll: true });
 }
 
+function outfitLinks(container, look) {
+  const outfit = normalizeAvatar(look);
+  const list = document.createElement('ul');
+  for (const [id, piece] of Object.entries(avatarAssets)) {
+    if (!piece.url || equippedPiece(outfit, piece) !== id) continue;
+    const url = closetProductUrl(piece.url);
+    if (!url) continue;
+    const link = document.createElement('a');
+    const testMode = piece.affiliate && affiliateLinkTestEnabled();
+    link.href = testMode ? '#affiliate-test' : url;
+    link.target = '_blank';
+    link.rel = piece.affiliate ? 'sponsored noopener noreferrer' : 'noopener noreferrer';
+    link.textContent = piece.name;
+    if (piece.affiliate) {
+      link.dataset.affiliateLink = '';
+      link.dataset.affiliateUrl = url;
+      link.dataset.productId = piece.productId;
+    }
+    const item = document.createElement('li');
+    item.append(link);
+    list.append(item);
+  }
+  container.replaceChildren();
+  if (list.children.length) container.append(list);
+  else container.textContent = 'This outfit has no shopping links yet.';
+}
+
 function render(moveFocus = false, categoryId = closetCategories[0].id) {
   syncClosetWearables(closetView.items);
   const requested = location.hash.slice(1);
@@ -262,6 +330,30 @@ function queueWardrobePreview(preview, look, frame = 'face') {
   });
 }
 
+let closetPage = 1;
+
+function paginateCloset(pieces) {
+  const pager = pieces.parentElement.querySelector('[data-closet-pagination]');
+  if (!pager) return;
+  const cards = [...pieces.children].filter(card => card.matches('article'));
+  const columns = Number(getComputedStyle(pieces).getPropertyValue('--closet-columns')) || 1;
+  const pageSize = columns * 3;
+  const pages = Math.max(1, Math.ceil(cards.length / pageSize));
+  closetPage = Math.min(closetPage, pages);
+  cards.forEach((card, index) => {
+    card.hidden = Math.floor(index / pageSize) + 1 !== closetPage;
+  });
+  pager.hidden = pages <= 1;
+  pager.innerHTML = pages <= 1 ? '' : [
+    `<button type="button" data-closet-page="${closetPage - 1}" aria-label="Previous page" ${closetPage === 1 ? 'disabled' : ''}>&larr;</button>`,
+    ...Array.from({length: pages}, (_, index) => {
+      const page = index + 1;
+      return `<button type="button" data-closet-page="${page}" aria-label="Page ${page}" ${page === closetPage ? 'aria-current="page"' : ''}>${page}</button>`;
+    }),
+    `<button type="button" data-closet-page="${closetPage + 1}" aria-label="Next page" ${closetPage === pages ? 'disabled' : ''}>&rarr;</button>`,
+  ].join('');
+}
+
 function selectClosetCategory(categoryId) {
   ++wardrobePreviewGeneration;
   cancelAnimationFrame(wardrobePreviewTask);
@@ -296,6 +388,7 @@ function selectClosetCategory(categoryId) {
     updateWardrobeHair();
   } else {
     appendSavedClosetPieces(pieces, saved, !builder, builder ? builderAvatar() : undefined);
+    if (!builder) paginateCloset(pieces);
     if (!pieces.firstElementChild) pieces.innerHTML = '<p>No pieces in this category yet.</p>';
     const avatar = main.querySelector('[data-saved-avatar]');
     if (avatar) renderAvatar(avatar, builderAvatar());
@@ -324,6 +417,38 @@ main.addEventListener('toggle', event => {
 main.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+
+  if (button.matches('[data-builder-done]')) {
+    const dialog = main.querySelector('.outfit-dialog');
+    dialog.querySelector('[data-outfit-links]').hidden = true;
+    const shopButton = dialog.querySelector('[data-shop-outfit]');
+    shopButton.setAttribute('aria-expanded', 'false');
+    shopButton.closest('.outfit-actions').classList.remove('has-links');
+    dialog.querySelector('[data-outfit-status]').textContent = '';
+    dialog.showModal();
+    return;
+  }
+  if (button.matches('[data-shop-outfit]')) {
+    const links = main.querySelector('[data-outfit-links]');
+    if (button.getAttribute('aria-expanded') === 'true') {
+      links.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      button.closest('.outfit-actions').classList.remove('has-links');
+      return;
+    }
+    outfitLinks(links, builderAvatar());
+    links.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    button.closest('.outfit-actions').classList.add('has-links');
+    return;
+  }
+  if (button.dataset.closetPage) {
+    closetPage = Number(button.dataset.closetPage);
+    paginateCloset(main.querySelector('.closet-paged-grid'));
+    main.querySelector('[data-closet-pagination] [aria-current="page"]')?.focus();
+    return;
+  }
+  if (button.matches('[data-category], [data-accessory-filter]')) closetPage = 1;
 
   if (button.dataset.accountAction) {
     void runAccountAction(button.dataset.accountAction);
@@ -566,6 +691,11 @@ main.addEventListener('submit', async event => {
   }
   saveDraft();
   render(true);
+});
+
+window.addEventListener('resize', () => {
+  const pieces = main.querySelector('.closet-paged-grid');
+  if (pieces) paginateCloset(pieces);
 });
 
 window.addEventListener('hashchange', () => {

@@ -74,7 +74,7 @@ test('wave hairstyles select fitted front and back layers without changing the a
       }
       for (const side of ['front', 'back']) {
         assert.ok(natural['hair-' + side].includes(`${hair}-${side}${suffix}.webp`));
-        assert.equal(copper['hair-' + side].replace('colours/Copper/', ''), natural['hair-' + side]);
+        assert.equal(copper['hair-' + side].replaceAll('colours/Copper/', ''), natural['hair-' + side]);
         assert.doesNotMatch(copper['hair-' + side], /filter=/);
       }
     }

@@ -12,8 +12,8 @@ test('all curated tops preserve the locally supplied affiliate URL and product I
   const tops = vm.runInContext('curatedTemuTops', c);
   const entries = JSON.parse(fs.readFileSync(path.join(root,'character-concepts/temu-tops/references/document-order.json'), 'utf8'));
   const links = entries.flatMap(entry=>entry.links);
-  const continuation = JSON.parse(fs.readFileSync(path.join(root,'character-concepts/temu-tops/references/continuation.json'), 'utf8')).filter(item=>item.productId!=='PN6848632');
-  assert.equal(tops.length,24);
+  const continuation = JSON.parse(fs.readFileSync(path.join(root,'character-concepts/temu-tops/references/continuation.json'), 'utf8')).filter(item => item.url && item.productId && item.productId !== "PN6848632");
+  assert.equal(tops.length,21);
   assert.deepEqual(Array.from(tops, top=>top.url), links.filter((_, index) => index !== 0 && index !== 2).concat(continuation.map(item => item.url)));
   assert.deepEqual(Array.from(tops, top=>top.productId), ['6VM955135V','JW519165','7KMGQ5X3XW','KP12290872','97M645V0QV','2VMW769G7K','7WM125K0VG','4GM4Q65026'].concat(continuation.map(item => item.productId)));
 });
@@ -47,10 +47,10 @@ test('test-mode markup has inert shopping destinations, including for context-me
   vm.runInContext(source.slice(source.indexOf('const wearablePieces ='),source.indexOf('}',source.indexOf('pieceNumbers.set'))+1),c);
   vm.runInContext(source.slice(source.indexOf('function renderClosetPieces('),source.indexOf('function appendSavedClosetPieces(')),c);
   const testMarkup=vm.runInContext("renderClosetPieces('tops',true)",c);
-  assert.equal((testMarkup.match(/href="#affiliate-test"/g)||[]).length,24);
+  assert.equal((testMarkup.match(/href="#affiliate-test"/g)||[]).length,21);
   assert.doesNotMatch(testMarkup,/href="https:\/\/share\.temu\.com/);
-  assert.equal((testMarkup.match(/data-affiliate-url="https:\/\/share\.temu\.com\//g)||[]).length,24);
+  assert.equal((testMarkup.match(/data-affiliate-url="https:\/\/share\.temu\.com\//g)||[]).length,21);
   c.affiliateLinkTestEnabled=()=>false;
   const liveMarkup=vm.runInContext("renderClosetPieces('tops',false)",c);
-  assert.equal((liveMarkup.match(/href="https:\/\/share\.temu\.com\//g)||[]).length,24);
+  assert.equal((liveMarkup.match(/href="https:\/\/share\.temu\.com\//g)||[]).length,21);
 });

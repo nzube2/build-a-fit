@@ -80,7 +80,7 @@ const curatedTemuTops = [
     "reference": "image10.png",
     "retailer": "Temu",
     "affiliate": true,
-    "artVersion": "numbered-2"
+    "artVersion": "numbered-3"
   },
   {
     "id": "temu-top-cj3317276",
@@ -92,7 +92,7 @@ const curatedTemuTops = [
     "retailer": "Temu",
     "affiliate": true,
     "wardrobeNumber": 10,
-    "artVersion": "numbered-2"
+    "artVersion": "numbered-3"
   },
   {
     "id": "temu-top-6kmgg507x4",
@@ -104,7 +104,7 @@ const curatedTemuTops = [
     "retailer": "Temu",
     "affiliate": true,
     "wardrobeNumber": 12,
-    "artVersion": "cuffs-2"
+    "artVersion": "cuffs-3"
   },
   {
     "id": "temu-top-2gmwq6g57k",
@@ -164,7 +164,7 @@ const curatedTemuTops = [
     "retailer": "Temu",
     "affiliate": true,
     "wardrobeNumber": 18,
-    "artVersion": "cuffs-2"
+    "artVersion": "cuffs-3"
   },
   {
     "id": "temu-top-xw6527196",
@@ -200,7 +200,7 @@ const curatedTemuTops = [
     "retailer": "Temu",
     "affiliate": true,
     "wardrobeNumber": 22,
-    "artVersion": "numbered-2"
+    "artVersion": "numbered-3"
   },
   {
     "id": "temu-top-gc11515652",
@@ -239,14 +239,15 @@ const curatedTemuTops = [
     "artVersion": "numbered-2"
   }
 ];
-for (const piece of curatedTemuTops) {
+for (const [index, piece] of curatedTemuTops.entries()) {
+  const edgeVersion = index >= 9 ? '&edge=1' : '';
   const sprites = {};
   for (const [size,key] of [['small','S'],['medium','M'],['large','L']]) {
     const sprite = piece.id+'-'+size; sprites[key]=sprite;
     const painted = curatedTopPaintedCutouts.includes(piece.slug);
     avatarAssets[sprite] = painted
       ? { src: dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg?v=10' }
-      : { src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'+(piece.artVersion?'?v='+piece.artVersion:'') };
+      : { src:dressUpAvatarPath+'temu-tops/'+piece.slug+'-'+size+'.svg'+(piece.artVersion ? '?v='+piece.artVersion+edgeVersion : edgeVersion ? '?edge=1' : '') };
   }
-  avatarAssets[piece.id]={...piece,category:'clothing',slot:'top',layer:'clothing',closetCategory:'tops',bodySizes:['S','M','L'],sprites,thumbnail:dressUpAvatarPath+'temu-tops/'+piece.slug+'-thumbnail.svg?v=10'};
+  avatarAssets[piece.id]={...piece,category:'clothing',slot:'top',layer:'clothing',closetCategory:'tops',bodySizes:['S','M','L'],sprites,thumbnail:dressUpAvatarPath+'temu-tops/'+piece.slug+'-thumbnail.svg?v=10'+edgeVersion};
 }

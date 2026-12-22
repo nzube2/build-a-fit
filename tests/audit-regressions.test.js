@@ -119,3 +119,22 @@ test('preview failure retains artwork, offers Retry, and ignores stale requests'
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(renders, 1);
 });
+
+test('My Closet limits each page to three rows and clamps after a resize', () => {
+  const cards = Array.from({ length: 29 }, () => ({ matches: () => true }));
+  const pager = {};
+  const pieces = { children: cards, parentElement: { querySelector: () => pager } };
+  let columns = 2;
+  const c = vm.createContext({
+    pieces,
+    getComputedStyle: () => ({ getPropertyValue: () => String(columns) }),
+  });
+  vm.runInContext(section(app, 'let closetPage =', 'function selectClosetCategory('), c);
+  vm.runInContext('closetPage = 5; paginateCloset(pieces)', c);
+  assert.equal(cards.filter(card => !card.hidden).length, 5);
+  assert.match(pager.innerHTML, /aria-label="Next page" disabled/);
+  columns = 4;
+  vm.runInContext('paginateCloset(pieces)', c);
+  assert.equal(vm.runInContext('closetPage', c), 3);
+  assert.equal(cards.filter(card => !card.hidden).length, 5);
+});
